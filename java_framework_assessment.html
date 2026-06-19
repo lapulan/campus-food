@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java框架课程期末考核方案</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Noto Serif SC", "SimSun", "STSong", serif;
+            font-size: 12pt;
+            line-height: 1.8;
+            color: #333;
+            text-align: justify;
+            text-align-last: left;
+            string-set: doctitle "";
+        }
+
+        /* Page settings */
+        @page {
+            size: A4;
+            margin: 2.5cm 2.5cm;
+            @top-center {
+                content: string(doctitle);
+                font-size: 10pt;
+                color: #666;
+            }
+            @bottom-center {
+                content: counter(page);
+                font-size: 10pt;
+                color: #666;
+            }
+        }
+
+        @page :first {
+            margin: 0;
+            @top-center { content: none; }
+            @bottom-center { content: none; }
+        }
+
+        @page cover {
+            margin: 0;
+            @top-center { content: none; }
+            @bottom-center { content: none; }
+        }
+
+        @page toc {
+            @top-center { content: none; }
+            @bottom-center { content: none; }
+        }
+
+        /* Cover */
+        .cover {
+            page: cover;
+            width: 210mm;
+            height: 297mm;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #fafbfc 0%, #f0f2f5 100%);
+            page-break-after: always;
+        }
+
+        .cover-border {
+            position: absolute;
+            top: 2cm;
+            left: 2cm;
+            right: 2cm;
+            bottom: 2cm;
+            border: 2px solid #333;
+        }
+
+        .cover-inner-border {
+            position: absolute;
+            top: 2.3cm;
+            left: 2.3cm;
+            right: 2.3cm;
+            bottom: 2.3cm;
+            border: 1px solid #999;
+        }
+
+        .cover-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            width: 80%;
+        }
+
+        .cover-institution {
+            font-size: 18pt;
+            font-weight: 600;
+            color: #333;
+            letter-spacing: 0.3em;
+            margin-bottom: 2cm;
+        }
+
+        .cover-title {
+            font-size: 32pt;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 0.8cm;
+            letter-spacing: 0.15em;
+            line-height: 1.3;
+        }
+
+        .cover-subtitle {
+            font-size: 18pt;
+            color: #555;
+            font-weight: 400;
+            margin-bottom: 3cm;
+        }
+
+        .cover-meta {
+            font-size: 14pt;
+            color: #444;
+            line-height: 2.2;
+        }
+
+        .cover-meta-label {
+            display: inline-block;
+            width: 5em;
+            text-align: right;
+            margin-right: 1em;
+        }
+
+        .cover-meta-value {
+            display: inline-block;
+            text-align: left;
+            min-width: 8em;
+        }
+
+        .cover-decoration-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: linear-gradient(90deg, #2c3e50 0%, #34495e 50%, #2c3e50 100%);
+        }
+
+        .cover-decoration-bottom {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: linear-gradient(90deg, #2c3e50 0%, #34495e 50%, #2c3e50 100%);
+        }
+
+        /* Table of Contents */
+        .toc-page {
+            page: toc;
+            page-break-after: always;
+        }
+
+        .toc-title {
+            font-size: 20pt;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 1.5cm;
+            color: #333;
+            letter-spacing: 0.5em;
+        }
+
+        .toc {
+            list-style: none;
+            padding: 0;
+        }
+
+        .toc li {
+            margin-bottom: 0.8em;
+            display: flex;
+            align-items: baseline;
+        }
+
+        .toc a {
+            color: #333;
+            text-decoration: none;
+            display: flex;
+            width: 100%;
+            align-items: baseline;
+        }
+
+        .toc a::after {
+            content: leader('.') target-counter(attr(href url), page);
+            flex: 1;
+            text-align: right;
+        }
+
+        .toc-level-1 {
+            font-weight: 600;
+            font-size: 12pt;
+        }
+
+        .toc-level-2 {
+            padding-left: 2em;
+            font-size: 11pt;
+        }
+
+        /* Headings */
+        h1 {
+            font-size: 20pt;
+            font-weight: 700;
+            color: #222;
+            margin: 1.5cm 0 0.8cm 0;
+            padding-bottom: 0.3cm;
+            border-bottom: 2px solid #333;
+            string-set: doctitle content();
+            page-break-after: avoid;
+        }
+
+        h2 {
+            font-size: 16pt;
+            font-weight: 600;
+            color: #333;
+            margin: 1cm 0 0.5cm 0;
+            page-break-after: avoid;
+        }
+
+        h3 {
+            font-size: 13pt;
+            font-weight: 600;
+            color: #444;
+            margin: 0.8cm 0 0.4cm 0;
+            page-break-after: avoid;
+        }
+
+        /* Paragraph */
+        p {
+            margin-bottom: 0.5cm;
+            text-indent: 2em;
+        }
+
+        .no-indent {
+            text-indent: 0;
+        }
+
+        /* Lists */
+        ul, ol {
+            margin: 0.5cm 0 0.5cm 2em;
+        }
+
+        li {
+            margin-bottom: 0.3em;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            max-width: 100%;
+            border-collapse: collapse;
+            margin: 0.8cm 0;
+            font-size: 11pt;
+            page-break-inside: avoid;
+        }
+
+        table caption {
+            font-weight: 600;
+            margin-bottom: 0.3cm;
+            text-align: center;
+        }
+
+        table caption::before {
+            content: attr(data-label) "  ";
+            font-weight: 700;
+        }
+
+        thead {
+            border-top: 2px solid #333;
+            border-bottom: 1px solid #333;
+        }
+
+        tbody {
+            border-bottom: 2px solid #333;
+        }
+
+        th, td {
+            padding: 0.5em 0.8em;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            font-weight: 600;
+            background: #f8f8f8;
+        }
+
+        tr {
+            page-break-inside: avoid;
+        }
+
+        /* Highlight box */
+        .highlight-box {
+            border-left: 4px solid #2c3e50;
+            background: #f8f9fa;
+            padding: 1em 1.2em;
+            margin: 0.8cm 0;
+            page-break-inside: avoid;
+        }
+
+        .highlight-box-title {
+            font-weight: 700;
+            font-size: 12pt;
+            margin-bottom: 0.5em;
+            color: #2c3e50;
+        }
+
+        .highlight-box ul {
+            margin: 0;
+            padding-left: 1.5em;
+        }
+
+        /* Section numbering */
+        .section-number {
+            font-weight: 700;
+            margin-right: 0.5em;
+        }
+
+        /* Prevent overflow */
+        pre, table, figure, img, svg, blockquote {
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        a {
+            color: #333;
+            text-decoration: none;
+        }
+
+        /* Page break */
+        .page-break {
+            page-break-after: always;
+        }
+
+        /* Content section */
+        .content {
+            padding-top: 0;
+        }
+
+        /* Requirement item */
+        .req-item {
+            margin-bottom: 0.6em;
+            padding-left: 1.5em;
+            position: relative;
+        }
+
+        .req-item::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #2c3e50;
+            font-weight: 700;
+        }
+
+        /* Grading table */
+        .grading-table th {
+            text-align: center;
+        }
+
+        .grading-table td {
+            text-align: center;
+        }
+
+        .grading-table td:first-child {
+            text-align: left;
+            font-weight: 600;
+        }
+
+        /* Warning box */
+        .warning-box {
+            border: 1px solid #c0392b;
+            background: #fdf2f2;
+            padding: 0.8em 1em;
+            margin: 0.8cm 0;
+            page-break-inside: avoid;
+        }
+
+        .warning-box-title {
+            font-weight: 700;
+            color: #c0392b;
+            margin-bottom: 0.3em;
+        }
+
+        /* Tech stack list */
+        .tech-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5em;
+            margin: 0.5cm 0;
+        }
+
+        .tech-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3em 0.8em;
+            background: #f0f2f5;
+            border: 1px solid #ddd;
+            font-size: 10.5pt;
+            font-weight: 500;
+        }
+
+        /* Footer note */
+        .footer-note {
+            margin-top: 2cm;
+            padding-top: 0.5cm;
+            border-top: 1px solid #ccc;
+            font-size: 10pt;
+            color: #666;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- Cover Page -->
+    <div class="cover">
+        <div class="cover-decoration-top"></div>
+        <div class="cover-decoration-bottom"></div>
+        <div class="cover-border"></div>
+        <div class="cover-inner-border"></div>
+        <div class="cover-content">
+            <div class="cover-institution">计算机科学与技术学院</div>
+            <h1 class="cover-title" style="border: none; string-set: none; margin: 0 0 0.8cm 0; padding: 0; font-size: 32pt;">Java框架课程</h1>
+            <div class="cover-subtitle">期末考核方案</div>
+            <div class="cover-meta">
+                <div><span class="cover-meta-label">课程名称：</span><span class="cover-meta-value">Java主流框架开发</span></div>
+                <div><span class="cover-meta-label">适用学期：</span><span class="cover-meta-value">2024-2025学年第二学期</span></div>
+                <div><span class="cover-meta-label">考核形式：</span><span class="cover-meta-value">课程设计 + 报告</span></div>
+                <div><span class="cover-meta-label">发布日期：</span><span class="cover-meta-value">2025年6月</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table of Contents -->
+    <div class="toc-page">
+        <div class="toc-title">目  录</div>
+        <ul class="toc">
+            <li class="toc-level-1"><a href="#sec1">一、选题要求</a></li>
+            <li class="toc-level-2"><a href="#sec1-1">1.1 选题方向</a></li>
+            <li class="toc-level-2"><a href="#sec1-2">1.2 难度要求</a></li>
+            <li class="toc-level-2"><a href="#sec1-3">1.3 原创性要求</a></li>
+            <li class="toc-level-1"><a href="#sec2">二、项目开发要求</a></li>
+            <li class="toc-level-2"><a href="#sec2-1">2.1 技术栈要求</a></li>
+            <li class="toc-level-2"><a href="#sec2-2">2.2 功能要求</a></li>
+            <li class="toc-level-2"><a href="#sec2-3">2.3 代码规范</a></li>
+            <li class="toc-level-2"><a href="#sec2-4">2.4 提交要求</a></li>
+            <li class="toc-level-1"><a href="#sec3">三、报告写作要求</a></li>
+            <li class="toc-level-2"><a href="#sec3-1">3.1 格式要求</a></li>
+            <li class="toc-level-2"><a href="#sec3-2">3.2 内容结构</a></li>
+            <li class="toc-level-2"><a href="#sec3-3">3.3 摘要与关键词</a></li>
+            <li class="toc-level-1"><a href="#sec4">四、评分标准</a></li>
+            <li class="toc-level-1"><a href="#sec5">五、提交清单</a></li>
+            <li class="toc-level-1"><a href="#sec6">六、时间安排</a></li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="content">
+        <h1 id="sec1"><span class="section-number">一、</span>选题要求</h1>
+        
+        <p>期末课程设计应围绕Java主流框架技术，紧密结合课程内容，具备实际应用价值。选题应体现学生对SSM（Spring + Spring MVC + MyBatis）或Spring Boot + MyBatis框架的综合运用能力。</p>
+
+        <h2 id="sec1-1">1.1 选题方向</h2>
+        <p class="no-indent">推荐选题类型包括但不限于以下方向：</p>
+        
+        <table>
+            <caption data-label="表1">推荐选题方向一览</caption>
+            <thead>
+                <tr>
+                    <th style="width: 25%;">选题类别</th>
+                    <th style="width: 35%;">示例项目</th>
+                    <th style="width: 40%;">核心功能要点</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>信息管理类</td>
+                    <td>学生管理系统、图书管理系统、人事管理系统</td>
+                    <td>数据增删改查、分类检索、权限控制</td>
+                </tr>
+                <tr>
+                    <td>用户管理类</td>
+                    <td>用户中心、会员管理系统、权限管理平台</td>
+                    <td>注册登录、角色管理、权限分配</td>
+                </tr>
+                <tr>
+                    <td>电商应用类</td>
+                    <td>简易商城、二手交易平台、团购系统</td>
+                    <td>商品管理、购物车、订单处理</td>
+                </tr>
+                <tr>
+                    <td>内容管理类</td>
+                    <td>个人博客、新闻发布系统、论坛社区</td>
+                    <td>文章发布、分类标签、评论互动</td>
+                </tr>
+                <tr>
+                    <td>工具应用类</td>
+                    <td>在线考试系统、问卷调查平台、日程管理</td>
+                    <td>表单处理、数据统计、提醒通知</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 id="sec1-2">1.2 难度要求</h2>
+        <p>选题难度应适中，符合课程教学目标。项目规模控制在小型管理系统或功能模块级别，能够在规定时间内独立完成。</p>
+        
+        <div class="highlight-box">
+            <div class="highlight-box-title">难度评估标准</div>
+            <ul>
+                <li><strong>基础要求</strong>：实现完整的CRUD（增删改查）功能，数据库表数量不少于3张</li>
+                <li><strong>中等要求</strong>：在CRUD基础上增加用户登录、权限控制、数据校验等功能</li>
+                <li><strong>进阶要求</strong>：增加文件上传、数据统计、图表展示、接口设计等扩展功能</li>
+            </ul>
+        </div>
+
+        <h2 id="sec1-3">1.3 原创性要求</h2>
+        
+        <div class="warning-box">
+            <div class="warning-box-title">严禁抄袭</div>
+            <p class="no-indent" style="text-indent: 0;">课程设计必须独立完成作业，严禁直接复制他人代码或从网上下载完整项目提交。鼓励在基础CRUD功能之上进行合理的技术扩展和功能创新，体现个人的学习成果和技术思考。</p>
+        </div>
+
+        <p>原创性审核将结合代码查重系统与答辩环节进行综合评定。对于高度相似或明显抄袭的作品，将按规定严肃处理。</p>
+
+        <h1 id="sec2"><span class="section-number">二、</span>项目开发要求</h1>
+
+        <h2 id="sec2-1">2.1 技术栈要求</h2>
+        <p>项目开发必须使用课程所授技术框架，具体技术要求如下：</p>
+
+        <table>
+            <caption data-label="表2">技术栈要求明细</caption>
+            <thead>
+                <tr>
+                    <th style="width: 20%;">层次</th>
+                    <th style="width: 35%;">必选技术</th>
+                    <th style="width: 45%;">说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>后端框架</td>
+                    <td>SSM（Spring + Spring MVC + MyBatis）<br>或 Spring Boot + MyBatis</td>
+                    <td>必须运用课程讲授的框架技术，体现IoC、AOP等核心特性</td>
+                </tr>
+                <tr>
+                    <td>数据库</td>
+                    <td>MySQL 5.7+ / MySQL 8.0</td>
+                    <td>数据库设计应合理规范，至少包含3张及以上数据表</td>
+                </tr>
+                <tr>
+                    <td>前端技术</td>
+                    <td>HTML + CSS + JavaScript<br>或 jQuery</td>
+                    <td>页面布局合理，交互体验良好，可使用前端框架辅助开发</td>
+                </tr>
+                <tr>
+                    <td>构建工具</td>
+                    <td>Maven / Gradle</td>
+                    <td>项目需使用构建工具管理依赖，配置完整的pom.xml或build.gradle</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 id="sec2-2">2.2 功能要求</h2>
+        <p class="no-indent">项目功能应完整可用，具体要求如下：</p>
+
+        <div class="req-item"><strong>完整CRUD</strong>：实现对主要业务数据的增、删、改、查操作，查询支持分页和条件筛选</div>
+        <div class="req-item"><strong>分层架构</strong>：采用MVC分层设计，代码结构清晰，Controller、Service、DAO层职责分明</div>
+        <div class="req-item"><strong>表单校验</strong>：前端与后端均需实现数据校验，确保数据完整性和安全性</div>
+        <div class="req-item"><strong>正常运行</strong>：项目能够正常编译、部署和运行，无严重Bug影响核心功能</div>
+        <div class="req-item"><strong>数据库设计</strong>：表结构合理，字段命名规范，建立必要的主外键关系和索引</div>
+
+        <h2 id="sec2-3">2.3 代码规范</h2>
+        <p>代码质量是评分的重要依据，应遵循以下规范：</p>
+
+        <table>
+            <caption data-label="表3">代码规范要求</caption>
+            <thead>
+                <tr>
+                    <th style="width: 25%;">规范项</th>
+                    <th style="width: 75%;">具体要求</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>命名规范</td>
+                    <td>类名采用大驼峰（UpperCamelCase），方法名和变量采用小驼峰（lowerCamelCase），常量使用全大写下划线分隔</td>
+                </tr>
+                <tr>
+                    <td>注释清晰</td>
+                    <td>类和方法必须添加JavaDoc注释，关键业务逻辑添加行内注释，注释率不低于20%</td>
+                </tr>
+                <tr>
+                    <td>结构合理</td>
+                    <td>包结构清晰（controller/service/mapper/entity/util等），配置文件统一管理</td>
+                </tr>
+                <tr>
+                    <td>配置完整</td>
+                    <td>Spring配置、MyBatis配置、数据库连接配置等关键配置文件齐全且正确</td>
+                </tr>
+                <tr>
+                    <td>异常处理</td>
+                    <td>对可能出现的异常进行合理捕获和处理，避免程序崩溃</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 id="sec2-4">2.4 提交要求</h2>
+        <p class="no-indent">项目提交需满足以下要求：</p>
+
+        <div class="highlight-box">
+            <div class="highlight-box-title">提交材料清单</div>
+            <ul>
+                <li><strong>源代码</strong>：完整项目代码上传至Gitee或GitHub代码托管平台，仓库需设置为公开或提交仓库链接</li>
+                <li><strong>数据库脚本</strong>：包含建表语句和初始数据的SQL脚本文件</li>
+                <li><strong>项目说明</strong>：README.md文件，包含项目简介、技术架构、安装部署说明、功能截图</li>
+                <li><strong>答辩视频</strong>（自评A/B等级需提交）：录制不超过3分钟的项目演示视频，上传至Bilibili平台并提供视频链接</li>
+            </ul>
+        </div>
+
+        <h1 id="sec3"><span class="section-number">三、</span>报告写作要求</h1>
+
+        <h2 id="sec3-1">3.1 格式要求</h2>
+        <p>课程报告应使用统一课程模板，格式规范如下：</p>
+
+        <table>
+            <caption data-label="表4">报告格式规范</caption>
+            <thead>
+                <tr>
+                    <th style="width: 25%;">项目</th>
+                    <th style="width: 75%;">规范说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>封面</td>
+                    <td>包含课程名称、报告题目、学生姓名、学号、专业班级、指导教师、完成日期</td>
+                </tr>
+                <tr>
+                    <td>目录</td>
+                    <td>自动生成或手动编制，页码准确对应，包含二级标题</td>
+                </tr>
+                <tr>
+                    <td>正文排版</td>
+                    <td>字体字号统一，段落间距一致，页面设置符合A4标准，页边距上下2.5cm、左右2.5cm</td>
+                </tr>
+                <tr>
+                    <td>图表规范</td>
+                    <td>图片清晰、编号连续，表格使用三线表格式，图表均须有标题说明</td>
+                </tr>
+                <tr>
+                    <td>参考文献</td>
+                    <td>格式符合GB/T 7714标准，至少列出3-5篇相关文献</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 id="sec3-2">3.2 内容结构</h2>
+        <p>报告正文应包含以下完整内容，逻辑清晰、层次分明：</p>
+
+        <table>
+            <caption data-label="表5">报告内容结构</caption>
+            <thead>
+                <tr>
+                    <th style="width: 20%;">章节</th>
+                    <th style="width: 80%;">内容说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>摘要</td>
+                    <td>简明概括项目背景、采用技术、实现功能和取得成果，200-250字</td>
+                </tr>
+                <tr>
+                    <td>关键词</td>
+                    <td>选取3-5个能够准确反映报告主题的核心词汇</td>
+                </tr>
+                <tr>
+                    <td>系统概述</td>
+                    <td>介绍项目背景、开发目的和系统总体功能描述</td>
+                </tr>
+                <tr>
+                    <td>技术介绍</td>
+                    <td>介绍项目所使用的主要技术框架及其核心原理</td>
+                </tr>
+                <tr>
+                    <td>需求分析</td>
+                    <td>分析系统功能需求和非功能需求，可附用例图或功能模块图</td>
+                </tr>
+                <tr>
+                    <td>系统设计</td>
+                    <td>包括系统架构设计、数据库设计（ER图、表结构）、接口设计</td>
+                </tr>
+                <tr>
+                    <td>系统实现</td>
+                    <td>展示主要功能模块的实现过程和关键代码，配以运行截图</td>
+                </tr>
+                <tr>
+                    <td>总结</td>
+                    <td>总结项目完成情况、遇到的问题及解决方案、收获与不足</td>
+                </tr>
+                <tr>
+                    <td>参考文献</td>
+                    <td>列出报告中引用的所有文献资料</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 id="sec3-3">3.3 摘要与关键词</h2>
+        <p>摘要和关键词是报告的重要组成部分，具体要求如下：</p>
+        
+        <div class="req-item"><strong>字数要求</strong>：摘要控制在200-250字之间，简明扼要</div>
+        <div class="req-item"><strong>内容要素</strong>：包含项目背景、技术方案、主要功能、实现成果</div>
+        <div class="req-item"><strong>关键词数量</strong>：选取3-5个关键词，用分号隔开</div>
+        <div class="req-item"><strong>关键词选取</strong>：应涵盖技术框架（如Spring Boot、MyBatis）、应用领域（如管理系统、Web开发）等</div>
+
+        <h1 id="sec4"><span class="section-number">四、</span>评分标准</h1>
+        <p>课程成绩综合评定采用百分制，各项分值分配如下：</p>
+
+        <table class="grading-table">
+            <caption data-label="表6">评分标准明细</caption>
+            <thead>
+                <tr>
+                    <th style="width: 20%;">评分维度</th>
+                    <th style="width: 15%;">分值</th>
+                    <th style="width: 65%;">评分要点</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>功能完整性</td>
+                    <td>30分</td>
+                    <td>CRUD功能完整、业务流程通顺、无明显Bug</td>
+                </tr>
+                <tr>
+                    <td>技术运用</td>
+                    <td>25分</td>
+                    <td>框架使用正确、分层架构清晰、配置文件完整</td>
+                </tr>
+                <tr>
+                    <td>代码质量</td>
+                    <td>15分</td>
+                    <td>命名规范、注释清晰、结构合理、异常处理完善</td>
+                </tr>
+                <tr>
+                    <td>报告质量</td>
+                    <td>20分</td>
+                    <td>内容完整、结构清晰、排版规范、图表准确</td>
+                </tr>
+                <tr>
+                    <td>创新与扩展</td>
+                    <td>10分</td>
+                    <td>功能扩展、技术亮点、用户体验优化</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h1 id="sec5"><span class="section-number">五、</span>提交清单</h1>
+        <p class="no-indent">请在截止日期前确认提交以下所有材料：</p>
+
+        <table>
+            <caption data-label="表7">提交材料清单</caption>
+            <thead>
+                <tr>
+                    <th style="width: 8%;">序号</th>
+                    <th style="width: 30%;">材料名称</th>
+                    <th style="width: 32%;">提交方式</th>
+                    <th style="width: 30%;">备注</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td>项目源代码</td>
+                    <td>Gitee / GitHub 仓库链接</td>
+                    <td>仓库需包含完整可运行代码</td>
+                </tr>
+                <tr>
+                    <td>2</td>
+                    <td>数据库脚本</td>
+                    <td>随代码仓库一同提交</td>
+                    <td>包含建表SQL和初始数据</td>
+                </tr>
+                <tr>
+                    <td>3</td>
+                    <td>课程设计报告</td>
+                    <td>PDF格式文件上传</td>
+                    <td>按统一模板格式编写</td>
+                </tr>
+                <tr>
+                    <td>4</td>
+                    <td>答辩视频</td>
+                    <td>Bilibili视频链接</td>
+                    <td>自评A/B等级必填，3分钟以内</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h1 id="sec6"><span class="section-number">六、</span>时间安排</h1>
+        <p>课程设计时间安排如下，请严格按照各阶段时间节点完成相应任务：</p>
+
+        <table>
+            <caption data-label="表8">时间安排表</caption>
+            <thead>
+                <tr>
+                    <th style="width: 25%;">阶段</th>
+                    <th style="width: 25%;">时间</th>
+                    <th style="width: 50%;">任务内容</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>选题阶段</td>
+                    <td>第14周</td>
+                    <td>确定选题方向，提交选题申请表</td>
+                </tr>
+                <tr>
+                    <td>设计阶段</td>
+                    <td>第15-16周</td>
+                    <td>完成需求分析、数据库设计和系统架构设计</td>
+                </tr>
+                <tr>
+                    <td>开发阶段</td>
+                    <td>第16-17周</td>
+                    <td>完成系统编码和功能测试</td>
+                </tr>
+                <tr>
+                    <td>报告撰写</td>
+                    <td>第17-18周</td>
+                    <td>撰写课程设计报告，准备答辩材料</td>
+                </tr>
+                <tr>
+                    <td>提交答辩</td>
+                    <td>第18周周末</td>
+                    <td>提交所有材料，进行答辩演示</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="highlight-box" style="margin-top: 1.5cm;">
+            <div class="highlight-box-title">注意事项</div>
+            <ul>
+                <li>请严格按照时间节点完成各阶段任务，逾期提交将影响最终成绩</li>
+                <li>遇到问题及时与指导教师沟通，不要等到最后阶段集中解决</li>
+                <li>代码提交应保持良好的版本记录，体现开发过程的完整性</li>
+                <li>答辩视频应清晰展示系统功能和操作流程，控制在3分钟以内</li>
+            </ul>
+        </div>
+
+        <div class="footer-note">
+            <p class="no-indent">本方案最终解释权归课程组所有</p>
+        </div>
+    </div>
+</body>
+</html>

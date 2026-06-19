@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>基于SpringBoot+Vue的校园外卖点单平台设计与实现</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Noto Serif SC", "SimSun", serif;
+            font-size: 12pt;
+            line-height: 1.8;
+            color: #333;
+            text-align: justify;
+            text-align-last: left;
+            string-set: doctitle "";
+        }
+
+        @page {
+            size: A4;
+            margin: 2.5cm 2.5cm;
+            @top-center {
+                content: string(doctitle);
+                font-size: 9pt;
+                color: #888;
+            }
+            @bottom-center {
+                content: counter(page);
+                font-size: 9pt;
+                color: #888;
+            }
+        }
+
+        @page :first {
+            margin: 0;
+            @top-center { content: none; }
+            @bottom-center { content: none; }
+        }
+
+        @page cover {
+            margin: 0;
+            @top-center { content: none; }
+            @bottom-center { content: none; }
+        }
+
+        @page toc {
+            @top-center { content: none; }
+            @bottom-center { content: none; }
+        }
+
+        @page abstract-page {
+            @top-center { content: none; }
+            @bottom-center { content: none; }
+        }
+
+        /* ===== Cover ===== */
+        .cover {
+            page: cover;
+            width: 210mm;
+            height: 297mm;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+            page-break-after: always;
+        }
+
+        .cover::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, #42b883 0%, #35495e 100%);
+        }
+
+        .cover::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, #35495e 0%, #42b883 100%);
+        }
+
+        .cover-accent {
+            position: absolute;
+            top: 60mm;
+            left: 25mm;
+            width: 160mm;
+            height: 160mm;
+            border: 1px solid rgba(66,184,131,0.15);
+            border-radius: 50%;
+        }
+
+        .cover-accent2 {
+            position: absolute;
+            top: 85mm;
+            right: 20mm;
+            width: 100mm;
+            height: 100mm;
+            border: 1px solid rgba(53,73,94,0.1);
+            border-radius: 50%;
+        }
+
+        .cover-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            width: 80%;
+            z-index: 10;
+        }
+
+        .cover-label {
+            font-size: 14pt;
+            color: #666;
+            letter-spacing: 0.8em;
+            margin-bottom: 1.5cm;
+        }
+
+        .cover-title {
+            font-size: 28pt;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 0.6cm;
+            line-height: 1.4;
+        }
+
+        .cover-subtitle {
+            font-size: 16pt;
+            color: #42b883;
+            font-weight: 600;
+            margin-bottom: 3cm;
+            letter-spacing: 0.1em;
+        }
+
+        .cover-meta {
+            font-size: 13pt;
+            color: #444;
+            line-height: 2.4;
+        }
+
+        .cover-meta-item {
+            display: flex;
+            justify-content: center;
+            align-items: baseline;
+        }
+
+        .cover-meta-label {
+            display: inline-block;
+            width: 5em;
+            text-align: right;
+            margin-right: 0.8em;
+            color: #666;
+        }
+
+        .cover-meta-value {
+            display: inline-block;
+            text-align: left;
+            min-width: 10em;
+            border-bottom: 1px solid #ccc;
+        }
+
+        /* ===== TOC ===== */
+        .toc-page {
+            page: toc;
+            page-break-after: always;
+        }
+
+        .toc-title {
+            font-size: 20pt;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 1.5cm;
+            color: #333;
+            letter-spacing: 0.6em;
+        }
+
+        .toc {
+            list-style: none;
+            padding: 0;
+        }
+
+        .toc li {
+            margin-bottom: 0.6em;
+        }
+
+        .toc a {
+            color: #333;
+            text-decoration: none;
+            display: flex;
+            width: 100%;
+            align-items: baseline;
+        }
+
+        .toc a::after {
+            content: leader('.') target-counter(attr(href url), page);
+            flex: 1;
+            text-align: right;
+        }
+
+        .toc-level-1 {
+            font-weight: 600;
+            font-size: 12pt;
+        }
+
+        .toc-level-2 {
+            padding-left: 2em;
+            font-size: 11pt;
+        }
+
+        /* ===== Abstract ===== */
+        .abstract-page {
+            page: abstract-page;
+            page-break-after: always;
+        }
+
+        .abstract-title {
+            font-size: 16pt;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 1cm;
+            letter-spacing: 0.3em;
+        }
+
+        .abstract-content {
+            text-indent: 2em;
+            margin-bottom: 1cm;
+        }
+
+        .keywords {
+            margin-top: 1cm;
+        }
+
+        .keywords-label {
+            font-weight: 700;
+        }
+
+        /* ===== Headings ===== */
+        h1 {
+            font-size: 18pt;
+            font-weight: 700;
+            color: #222;
+            margin: 1.2cm 0 0.6cm 0;
+            padding-bottom: 0.2cm;
+            border-bottom: 2px solid #42b883;
+            string-set: doctitle content();
+            page-break-after: avoid;
+        }
+
+        h2 {
+            font-size: 14pt;
+            font-weight: 600;
+            color: #333;
+            margin: 0.8cm 0 0.4cm 0;
+            page-break-after: avoid;
+        }
+
+        h3 {
+            font-size: 12pt;
+            font-weight: 600;
+            color: #444;
+            margin: 0.6cm 0 0.3cm 0;
+            page-break-after: avoid;
+        }
+
+        p {
+            margin-bottom: 0.4cm;
+            text-indent: 2em;
+        }
+
+        .no-indent {
+            text-indent: 0;
+        }
+
+        ul, ol {
+            margin: 0.4cm 0 0.4cm 2em;
+        }
+
+        li {
+            margin-bottom: 0.25em;
+        }
+
+        /* ===== Tables (three-line style) ===== */
+        table {
+            width: 100%;
+            max-width: 100%;
+            border-collapse: collapse;
+            margin: 0.6cm 0;
+            font-size: 10.5pt;
+            page-break-inside: avoid;
+        }
+
+        table caption {
+            font-weight: 600;
+            margin-bottom: 0.3cm;
+            text-align: center;
+            font-size: 10.5pt;
+        }
+
+        table caption::before {
+            content: attr(data-label) "  ";
+            font-weight: 700;
+        }
+
+        thead {
+            border-top: 2px solid #333;
+            border-bottom: 1px solid #333;
+        }
+
+        tbody {
+            border-bottom: 2px solid #333;
+        }
+
+        th, td {
+            padding: 0.45em 0.7em;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            font-weight: 600;
+            background: #f8f9fa;
+        }
+
+        tr {
+            page-break-inside: avoid;
+        }
+
+        /* ===== Code blocks ===== */
+        pre {
+            background: #f5f5f5;
+            border: 1px solid #e0e0e0;
+            border-left: 3px solid #42b883;
+            padding: 0.8em 1em;
+            margin: 0.5cm 0;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 9.5pt;
+            line-height: 1.5;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            page-break-inside: avoid;
+        }
+
+        code {
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 10pt;
+            background: #f0f0f0;
+            padding: 0.1em 0.3em;
+            border-radius: 2px;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            font-size: 9.5pt;
+        }
+
+        /* ===== Highlight box ===== */
+        .highlight-box {
+            border-left: 4px solid #42b883;
+            background: #f8f9fa;
+            padding: 0.8em 1em;
+            margin: 0.6cm 0;
+            page-break-inside: avoid;
+        }
+
+        .highlight-box-title {
+            font-weight: 700;
+            font-size: 11pt;
+            margin-bottom: 0.4em;
+            color: #2c3e50;
+        }
+
+        .highlight-box ul {
+            margin: 0;
+            padding-left: 1.5em;
+        }
+
+        /* ===== Warning box ===== */
+        .warning-box {
+            border-left: 4px solid #e74c3c;
+            background: #fdf2f2;
+            padding: 0.8em 1em;
+            margin: 0.6cm 0;
+            page-break-inside: avoid;
+        }
+
+        .warning-box-title {
+            font-weight: 700;
+            color: #e74c3c;
+            margin-bottom: 0.3em;
+        }
+
+        /* ===== Tip box ===== */
+        .tip-box {
+            border-left: 4px solid #3498db;
+            background: #f0f7ff;
+            padding: 0.8em 1em;
+            margin: 0.6cm 0;
+            page-break-inside: avoid;
+        }
+
+        .tip-box-title {
+            font-weight: 700;
+            color: #2980b9;
+            margin-bottom: 0.3em;
+        }
+
+        /* ===== Figures ===== */
+        figure {
+            margin: 0.6cm 0;
+            text-align: center;
+            page-break-inside: avoid;
+        }
+
+        figcaption {
+            font-size: 10.5pt;
+            color: #555;
+            margin-top: 0.3cm;
+        }
+
+        figcaption::before {
+            content: attr(data-label) "  ";
+            font-weight: 700;
+        }
+
+        /* ===== Step list for VS Code config ===== */
+        .step-list {
+            counter-reset: none;
+            list-style: none;
+            padding: 0;
+            margin: 0.5cm 0;
+        }
+
+        .step-item {
+            display: flex;
+            margin-bottom: 0.8em;
+            padding-left: 0;
+        }
+
+        .step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.6em;
+            height: 1.6em;
+            background: #42b883;
+            color: white;
+            font-weight: 700;
+            font-size: 10pt;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-right: 0.6em;
+            margin-top: 0.15em;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 0.2em;
+        }
+
+        /* ===== Env table ===== */
+        .env-table td:first-child {
+            font-weight: 600;
+            width: 25%;
+        }
+
+        /* ===== Overflow prevention ===== */
+        pre, table, figure, img, svg, blockquote {
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        a {
+            color: #333;
+            text-decoration: none;
+        }
+
+        /* ===== References ===== */
+        .references {
+            margin-top: 1cm;
+        }
+
+        .references h1 {
+            margin-bottom: 0.6cm;
+        }
+
+        .references ol {
+            font-size: 10.5pt;
+            line-height: 1.9;
+        }
+
+        .references li {
+            padding-left: 0.5em;
+            text-indent: -0.5em;
+            margin-bottom: 0.4em;
+        }
+
+        /* ===== Footer note ===== */
+        .footer-note {
+            margin-top: 1.5cm;
+            padding-top: 0.5cm;
+            border-top: 1px solid #ddd;
+            font-size: 10pt;
+            color: #666;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ==================== COVER ==================== -->
+<div class="cover">
+    <div class="cover-accent"></div>
+    <div class="cover-accent2"></div>
+    <div class="cover-content">
+        <div class="cover-label">课程设计报告</div>
+        <h1 class="cover-title" style="border:none;string-set:none;margin:0 0 0.5cm 0;padding:0;font-size:28pt;color:#2c3e50;">基于SpringBoot+Vue的<br>校园外卖点单平台</h1>
+        <div class="cover-subtitle">设计与实现</div>
+        <div class="cover-meta">
+            <div class="cover-meta-item"><span class="cover-meta-label">课程名称：</span><span class="cover-meta-value">Java主流框架开发</span></div>
+            <div class="cover-meta-item"><span class="cover-meta-label">学生姓名：</span><span class="cover-meta-value">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+            <div class="cover-meta-item"><span class="cover-meta-label">学　　号：</span><span class="cover-meta-value">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+            <div class="cover-meta-item"><span class="cover-meta-label">专业班级：</span><span class="cover-meta-value">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+            <div class="cover-meta-item"><span class="cover-meta-label">指导教师：</span><span class="cover-meta-value">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+            <div class="cover-meta-item"><span class="cover-meta-label">完成日期：</span><span class="cover-meta-value">2025年6月</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== TOC ==================== -->
+<div class="toc-page">
+    <div class="toc-title">目　录</div>
+    <ul class="toc">
+        <li class="toc-level-1"><a href="#abstract">摘　要</a></li>
+        <li class="toc-level-1"><a href="#sec1">一、系统概述</a></li>
+        <li class="toc-level-2"><a href="#sec1-1">1.1 项目背景</a></li>
+        <li class="toc-level-2"><a href="#sec1-2">1.2 开发目的与意义</a></li>
+        <li class="toc-level-1"><a href="#sec2">二、相关技术介绍</a></li>
+        <li class="toc-level-2"><a href="#sec2-1">2.1 SpringBoot框架</a></li>
+        <li class="toc-level-2"><a href="#sec2-2">2.2 Vue.js前端框架</a></li>
+        <li class="toc-level-2"><a href="#sec2-3">2.3 MyBatis与MySQL</a></li>
+        <li class="toc-level-1"><a href="#sec3">三、开发环境配置</a></li>
+        <li class="toc-level-2"><a href="#sec3-1">3.1 所需软件与工具</a></li>
+        <li class="toc-level-2"><a href="#sec3-2">3.2 VS Code安装与配置</a></li>
+        <li class="toc-level-2"><a href="#sec3-3">3.3 Java开发环境配置</a></li>
+        <li class="toc-level-2"><a href="#sec3-4">3.4 Node.js环境配置</a></li>
+        <li class="toc-level-2"><a href="#sec3-5">3.5 VS Code常用插件推荐</a></li>
+        <li class="toc-level-2"><a href="#sec3-6">3.6 项目导入与运行</a></li>
+        <li class="toc-level-1"><a href="#sec4">四、需求分析</a></li>
+        <li class="toc-level-2"><a href="#sec4-1">4.1 功能需求</a></li>
+        <li class="toc-level-2"><a href="#sec4-2">4.2 非功能需求</a></li>
+        <li class="toc-level-1"><a href="#sec5">五、系统设计</a></li>
+        <li class="toc-level-2"><a href="#sec5-1">5.1 系统架构设计</a></li>
+        <li class="toc-level-2"><a href="#sec5-2">5.2 数据库设计</a></li>
+        <li class="toc-level-2"><a href="#sec5-3">5.3 接口设计</a></li>
+        <li class="toc-level-1"><a href="#sec6">六、系统实现</a></li>
+        <li class="toc-level-2"><a href="#sec6-1">6.1 后端核心代码</a></li>
+        <li class="toc-level-2"><a href="#sec6-2">6.2 前端核心代码</a></li>
+        <li class="toc-level-2"><a href="#sec6-3">6.3 系统功能展示</a></li>
+        <li class="toc-level-1"><a href="#sec7">七、总结与展望</a></li>
+        <li class="toc-level-1"><a href="#references">参考文献</a></li>
+    </ul>
+</div>
+
+<!-- ==================== ABSTRACT ==================== -->
+<div class="abstract-page" id="abstract">
+    <div class="abstract-title">摘　要</div>
+    <p class="abstract-content">
+        随着互联网技术的飞速发展和校园生活节奏的加快，传统的外卖点单方式已难以满足大学生群体对便捷、高效餐饮服务的需求。本文设计并实现了一套基于SpringBoot+Vue的校园外卖点单平台，旨在为校园内的师生提供便捷的外卖点餐服务，同时为校园周边商家提供线上销售渠道。系统采用前后端分离的架构设计，后端基于SpringBoot框架整合MyBatis实现数据持久化，使用MySQL作为关系型数据库；前端采用Vue.js框架结合Element UI组件库构建用户界面。平台实现了用户注册登录、商家入驻、菜品浏览、在线下单、订单管理、评价反馈等核心功能。开发过程中使用VS Code作为集成开发环境，配合丰富的插件生态提升开发效率。经过测试，系统运行稳定、界面友好、功能完善，能够有效满足校园场景下的外卖点单需求，具有良好的实际应用价值。
+    </p>
+    <div class="keywords">
+        <span class="keywords-label">关键词：</span>SpringBoot；Vue.js；校园外卖；前后端分离；MyBatis
+    </div>
+</div>
+
+<!-- ==================== MAIN CONTENT ==================== -->
+<div class="content">
+
+<h1 id="sec1">一、系统概述</h1>
+
+<h2 id="sec1-1">1.1 项目背景</h2>
+<p>近年来，随着移动互联网的普及和在线支付技术的成熟，外卖行业得到了迅猛发展。据相关数据显示，中国在线外卖市场规模持续扩大，外卖已成为年轻消费群体日常生活中不可或缺的一部分。大学校园作为年轻人高度聚集的场所，外卖需求尤为旺盛。然而，传统的外卖平台（如美团、饿了么）主要面向全社会，在校园场景中存在配送距离远、配送费用高、无法送达至宿舍等痛点问题。</p>
+
+<p>针对上述问题，开发一套专注于校园内部的外卖点单平台具有重要的现实意义。校园外卖平台可以整合校园周边及校内食堂的餐饮资源，提供快捷、低成本的配送服务，满足学生群体的就餐需求。本项目正是基于这一背景，设计并实现了一套基于SpringBoot+Vue的校园外卖点单平台。</p>
+
+<h2 id="sec1-2">1.2 开发目的与意义</h2>
+<p>本项目的开发目的主要包括以下几个方面：</p>
+
+<ul>
+    <li><strong>便捷就餐体验</strong>：为校园师生提供一站式在线点餐服务，支持菜品浏览、在线支付、订单跟踪等功能，提升就餐便利性。</li>
+    <li><strong>商家赋能</strong>：为校园周边商家提供线上展示和销售渠道，帮助商家拓展客源、提高营业额。</li>
+    <li><strong>技术实践</strong>：通过完整的项目开发流程，实践SpringBoot+Vue前后端分离开发模式，加深对Java Web开发技术的理解和掌握。</li>
+    <li><strong>校园服务创新</strong>：探索互联网技术与校园生活服务的融合方式，为智慧校园建设提供参考。</li>
+</ul>
+
+<div class="highlight-box">
+    <div class="highlight-box-title">项目核心目标</div>
+    <ul>
+        <li>实现完整的外卖点单业务流程，覆盖用户端、商家端和管理端</li>
+        <li>采用前后端分离架构，保证系统的可维护性和可扩展性</li>
+        <li>注重用户体验，提供简洁美观的操作界面</li>
+        <li>确保系统安全稳定，数据交互可靠</li>
+    </ul>
+</div>
+
+<h1 id="sec2">二、相关技术介绍</h1>
+
+<h2 id="sec2-1">2.1 SpringBoot框架</h2>
+<p>SpringBoot是由Pivotal团队开发的基于Spring框架的开源Java开发框架，其设计目标是简化Spring应用的初始搭建和开发过程。SpringBoot采用"约定大于配置"的设计理念，通过自动配置机制大大减少了开发者的配置工作量。</p>
+
+<p>在本项目中，SpringBoot主要承担以下职责：</p>
+<ul>
+    <li><strong>RESTful API开发</strong>：通过Spring MVC模块提供统一的HTTP接口服务</li>
+    <li><strong>依赖管理</strong>：通过Starter POMs快速集成MyBatis、MySQL等组件</li>
+    <li><strong>事务管理</strong>：通过声明式事务管理保证业务数据的一致性</li>
+    <li><strong>安全控制</strong>：集成Spring Security实现用户认证和权限管理</li>
+</ul>
+
+<h2 id="sec2-2">2.2 Vue.js前端框架</h2>
+<p>Vue.js是一套用于构建用户界面的渐进式JavaScript框架，由尤雨溪创建。Vue的核心库只关注视图层，易于上手，同时便于与第三方库或既有项目整合。在本项目中，前端技术栈包括：</p>
+
+<table>
+    <caption data-label="表1">前端技术栈说明</caption>
+    <thead>
+        <tr><th>技术/工具</th><th>版本</th><th>用途说明</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Vue.js</td><td>3.x</td><td>前端核心框架，构建响应式用户界面</td></tr>
+        <tr><td>Element Plus</td><td>2.x</td><td>UI组件库，提供丰富的界面组件</td></tr>
+        <tr><td>Vue Router</td><td>4.x</td><td>前端路由管理，实现单页面应用导航</td></tr>
+        <tr><td>Axios</td><td>1.x</td><td>HTTP客户端，处理前后端数据交互</td></tr>
+        <tr><td>Vite</td><td>4.x</td><td>前端构建工具，提供快速的开发体验</td></tr>
+    </tbody>
+</table>
+
+<h2 id="sec2-3">2.3 MyBatis与MySQL</h2>
+<p>MyBatis是一款优秀的持久层框架，它支持自定义SQL、存储过程以及高级映射。MyBatis免除了几乎所有的JDBC代码以及设置参数和获取结果集的工作。本项目使用MyBatis-Plus作为增强工具，进一步简化CRUD操作。</p>
+
+<p>MySQL是本项目选用的关系型数据库管理系统，具有性能高、成本低、可靠性好等特点。数据库设计遵循第三范式，通过合理的表结构和索引设计保证数据的一致性和查询效率。</p>
+
+<h1 id="sec3">三、开发环境配置</h1>
+
+<h2 id="sec3-1">3.1 所需软件与工具</h2>
+<p>在开始项目开发之前，需要准备以下软件和工具。本章将详细介绍基于VS Code的开发环境搭建过程。</p>
+
+<table>
+    <caption data-label="表2">开发环境所需软件清单</caption>
+    <thead>
+        <tr><th>软件/工具</th><th>推荐版本</th><th>用途</th><th>下载地址</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>VS Code</td><td>最新稳定版</td><td>集成开发环境（IDE）</td><td>code.visualstudio.com</td></tr>
+        <tr><td>JDK</td><td>17+</td><td>Java开发工具包</td><td>adoptium.net</td></tr>
+        <tr><td>Maven</td><td>3.8+</td><td>项目构建与依赖管理</td><td>maven.apache.org</td></tr>
+        <tr><td>MySQL</td><td>8.0+</td><td>关系型数据库</td><td>mysql.com</td></tr>
+        <tr><td>Node.js</td><td>18+ LTS</td><td>前端运行时环境</td><td>nodejs.org</td></tr>
+        <tr><td>Navicat</td><td>16+</td><td>数据库可视化工具（可选）</td><td>navicat.com</td></tr>
+    </tbody>
+</table>
+
+<h2 id="sec3-2">3.2 VS Code安装与配置</h2>
+
+<h3>3.2.1 下载与安装VS Code</h3>
+<p>Visual Studio Code（简称VS Code）是由微软开发的免费、开源的代码编辑器，支持Windows、macOS和Linux操作系统。其丰富的插件生态使其成为Java和前端开发的理想工具。</p>
+
+<div class="step-list">
+    <div class="step-item">
+        <span class="step-num">1</span>
+        <div class="step-content">
+            <div class="step-title">访问官网下载</div>
+            <p class="no-indent" style="text-indent:0;">打开浏览器访问 <code>https://code.visualstudio.com</code>，点击下载按钮获取对应操作系统的安装包。Windows用户选择User Installer版本。</p>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">2</span>
+        <div class="step-content">
+            <div class="step-title">运行安装程序</div>
+            <p class="no-indent" style="text-indent:0;">双击下载的.exe安装文件，按照向导提示进行安装。建议在安装选项中勾选"添加到PATH"和"右键菜单打开"选项。</p>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">3</span>
+        <div class="step-content">
+            <div class="step-title">验证安装</div>
+            <p class="no-indent" style="text-indent:0;">打开命令提示符（CMD）或PowerShell，输入以下命令验证安装：</p>
+            <pre><code>code --version
+# 输出版本号即表示安装成功，例如：
+# 1.89.1
+dc96b837cf6bb4af9ca910f9b4a5fb5d'
+# x64</code></pre>
+        </div>
+    </div>
+</div>
+
+<h3>3.2.2 VS Code基本设置</h3>
+<p>安装完成后，建议进行以下基础配置以优化开发体验：</p>
+
+<p>打开VS Code设置（快捷键 <code>Ctrl + ,</code>），搜索并修改以下配置项：</p>
+
+<pre><code>{
+    "editor.fontSize": 14,
+    "editor.tabSize": 4,
+    "editor.wordWrap": "on",
+    "editor.formatOnSave": true,
+    "files.autoSave": "afterDelay",
+    "files.autoSaveDelay": 1000,
+    "explorer.compactFolders": false,
+    "workbench.tree.indent": 20
+}</code></pre>
+
+<h2 id="sec3-3">3.3 Java开发环境配置</h2>
+
+<h3>3.3.1 安装JDK</h3>
+<p>本项目使用JDK 17作为Java开发工具包。推荐使用Eclipse Adoptium（原AdoptOpenJDK）提供的开源JDK发行版。</p>
+
+<div class="step-list">
+    <div class="step-item">
+        <span class="step-num">1</span>
+        <div class="step-content">
+            <div class="step-title">下载JDK 17</div>
+            <p class="no-indent" style="text-indent:0;">访问 <code>https://adoptium.net</code>，选择Java 17 (LTS)，下载对应操作系统的MSI安装包。</p>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">2</span>
+        <div class="step-content">
+            <div class="step-title">安装并配置环境变量</div>
+            <p class="no-indent" style="text-indent:0;">运行安装程序，记住安装路径（如 <code>C:\Program Files\Eclipse Adoptium\jdk-17</code>）。安装完成后配置环境变量：</p>
+            <pre><code># 新建系统变量 JAVA_HOME
+变量名：JAVA_HOME
+变量值：C:\Program Files\Eclipse Adoptium\jdk-17
+
+# 编辑Path变量，添加以下条目
+%JAVA_HOME%\bin</code></pre>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">3</span>
+        <div class="step-content">
+            <div class="step-title">验证JDK安装</div>
+            <pre><code>java -version
+# 预期输出：
+openjdk version "17.0.x" ...
+OpenJDK Runtime Environment ...
+
+javac -version
+# 预期输出：javac 17.0.x</code></pre>
+        </div>
+    </div>
+</div>
+
+<h3>3.3.2 安装Maven</h3>
+<p>Maven是Java项目构建和依赖管理工具，SpringBoot项目使用Maven管理项目依赖。</p>
+
+<div class="step-list">
+    <div class="step-item">
+        <span class="step-num">1</span>
+        <div class="step-content">
+            <div class="step-title">下载Maven</div>
+            <p class="no-indent" style="text-indent:0;">访问 <code>https://maven.apache.org/download.cgi</code> 下载Binary zip archive，解压至 <code>C:\apache-maven-3.9.x</code>。</p>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">2</span>
+        <div class="step-content">
+            <div class="step-title">配置环境变量</div>
+            <pre><code># 新建系统变量 MAVEN_HOME
+变量名：MAVEN_HOME
+变量值：C:\apache-maven-3.9.x
+
+# 编辑Path变量，添加
+%MAVEN_HOME%\bin</code></pre>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">3</span>
+        <div class="step-content">
+            <div class="step-title">配置本地仓库（settings.xml）</div>
+            <p class="no-indent" style="text-indent:0;">修改 <code>conf/settings.xml</code> 配置阿里云镜像加速依赖下载：</p>
+            <pre><code>&lt;settings&gt;
+  &lt;localRepository&gt;D:/maven-repo&lt;/localRepository&gt;
+  &lt;mirrors&gt;
+    &lt;mirror&gt;
+      &lt;id&gt;aliyun&lt;/id&gt;
+      &lt;name&gt;Aliyun Maven&lt;/name&gt;
+      &lt;url&gt;https://maven.aliyun.com/repository/public&lt;/url&gt;
+      &lt;mirrorOf&gt;central&lt;/mirrorOf&gt;
+    &lt;/mirror&gt;
+  &lt;/mirrors&gt;
+&lt;/settings&gt;</code></pre>
+        </div>
+    </div>
+</div>
+
+<h3>3.3.3 VS Code中配置Java</h3>
+<p>在VS Code中安装Java扩展包以实现Java项目支持：</p>
+
+<div class="step-list">
+    <div class="step-item">
+        <span class="step-num">1</span>
+        <div class="step-content">
+            <div class="step-title">安装Extension Pack for Java</div>
+            <p class="no-indent" style="text-indent:0;">点击左侧Extensions图标（或按 <code>Ctrl+Shift+X</code>），搜索"Extension Pack for Java"，点击Install安装。该扩展包包含以下核心组件：</p>
+            <ul>
+                <li>Language Support for Java(TM) by Red Hat</li>
+                <li>Debugger for Java</li>
+                <li>Java Test Runner</li>
+                <li>Maven for Java</li>
+                <li>Project Manager for Java</li>
+            </ul>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">2</span>
+        <div class="step-content">
+            <div class="step-title">配置Java路径</div>
+            <p class="no-indent" style="text-indent:0;">按 <code>Ctrl+Shift+P</code> 打开命令面板，输入"Java: Configure Java Runtime"，确认JDK路径已正确识别。若未自动识别，在settings.json中手动配置：</p>
+            <pre><code>{
+    "java.home": "C:\\Program Files\\Eclipse Adoptium\\jdk-17",
+    "java.configuration.maven.userSettings": 
+        "C:\\apache-maven-3.9.x\\conf\\settings.xml"
+}</code></pre>
+        </div>
+    </div>
+</div>
+
+<h2 id="sec3-4">3.4 Node.js环境配置</h2>
+<p>Vue前端项目基于Node.js运行，需要安装Node.js和npm包管理器。</p>
+
+<div class="step-list">
+    <div class="step-item">
+        <span class="step-num">1</span>
+        <div class="step-content">
+            <div class="step-title">下载安装Node.js</div>
+            <p class="no-indent" style="text-indent:0;">访问 <code>https://nodejs.org</code>，下载LTS（长期支持）版本。运行安装程序，保持默认选项即可，安装程序会自动配置环境变量。</p>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">2</span>
+        <div class="step-content">
+            <div class="step-title">验证安装</div>
+            <pre><code>node -v
+# 预期输出：v18.x.x 或 v20.x.x
+
+npm -v
+# 预期输出：10.x.x</code></pre>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">3</span>
+        <div class="step-content">
+            <div class="step-title">配置npm淘宝镜像（可选加速）</div>
+            <pre><code>npm config set registry https://registry.npmmirror.com
+
+# 验证配置
+npm config get registry
+# 输出：https://registry.npmmirror.com</code></pre>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">4</span>
+        <div class="step-content">
+            <div class="step-title">安装Vue CLI（全局安装）</div>
+            <pre><code>npm install -g @vue/cli
+
+# 验证安装
+vue --version
+# 输出：@vue/cli 5.x.x</code></pre>
+        </div>
+    </div>
+</div>
+
+<h2 id="sec3-5">3.5 VS Code常用插件推荐</h2>
+<p>为提高开发效率，推荐安装以下VS Code插件：</p>
+
+<table>
+    <caption data-label="表3">VS Code推荐插件列表</caption>
+    <thead>
+        <tr><th>插件名称</th><th>用途</th><th>适用场景</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Extension Pack for Java</td><td>Java语言支持、调试、Maven集成</td><td>后端开发（必装）</td></tr>
+        <tr><td>Spring Boot Extension Pack</td><td>SpringBoot项目支持、属性提示</td><td>后端开发（必装）</td></tr>
+        <tr><td>Vetur / Volar</td><td>Vue单文件组件支持</td><td>前端开发（必装）</td></tr>
+        <tr><td>ESLint</td><td>JavaScript/ Vue代码规范检查</td><td>前端开发</td></tr>
+        <tr><td>Prettier</td><td>代码格式化</td><td>前后端开发</td></tr>
+        <tr><td>Auto Rename Tag</td><td>自动重命名配对标签</td><td>HTML/Vue模板开发</td></tr>
+        <tr><td>Bracket Pair Colorizer</td><td>括号配对高亮</td><td>通用代码阅读</td></tr>
+        <tr><td>Chinese (Simplified) Language Pack</td><td>VS Code中文语言包</td><td>界面汉化（可选）</td></tr>
+        <tr><td>MySQL</td><td>MySQL数据库连接与查询</td><td>数据库管理（可选）</td></tr>
+        <tr><td>Thunder Client</td><td>API接口测试工具</td><td>接口调试（可选）</td></tr>
+    </tbody>
+</table>
+
+<div class="tip-box">
+    <div class="tip-box-title">插件安装提示</div>
+    <p class="no-indent" style="text-indent:0;">在VS Code中点击左侧Extensions图标，搜索插件名称后点击Install即可。建议先安装标注"必装"的插件，确保项目能够正常开发和运行。</p>
+</div>
+
+<h2 id="sec3-6">3.6 项目导入与运行</h2>
+
+<h3>3.6.1 导入后端项目</h3>
+
+<div class="step-list">
+    <div class="step-item">
+        <span class="step-num">1</span>
+        <div class="step-content">
+            <div class="step-title">打开项目文件夹</div>
+            <p class="no-indent" style="text-indent:0;">在VS Code中选择 <code>File → Open Folder</code>，选择后端项目根目录（包含pom.xml的文件夹）。VS Code会自动识别Maven项目并加载依赖。</p>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">2</span>
+        <div class="step-content">
+            <div class="step-title">等待Maven依赖加载</div>
+            <p class="no-indent" style="text-indent:0;">首次打开项目时，VS Code会自动下载Maven依赖。观察右下角状态栏，等待依赖下载完成（进度条消失）。若下载缓慢，确认settings.xml中已配置阿里云镜像。</p>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">3</span>
+        <div class="step-content">
+            <div class="step-title">配置数据库连接</div>
+            <p class="no-indent" style="text-indent:0;">修改 <code>src/main/resources/application.yml</code> 中的数据库配置：</p>
+            <pre><code>spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/campus_food?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 你的数据库密码
+    driver-class-name: com.mysql.cj.jdbc.Driver</code></pre>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">4</span>
+        <div class="step-content">
+            <div class="step-title">运行项目</div>
+            <p class="no-indent" style="text-indent:0;">打开主启动类（包含 <code>@SpringBootApplication</code> 注解的类），点击类名上方的"Run"按钮，或右键选择 <code>Run Java</code>。控制台输出以下信息表示启动成功：</p>
+            <pre><code>Started CampusFoodApplication in x.x seconds
+Tomcat started on port(s): 8080 (http)</code></pre>
+        </div>
+    </div>
+</div>
+
+<h3>3.6.2 导入前端项目</h3>
+
+<div class="step-list">
+    <div class="step-item">
+        <span class="step-num">1</span>
+        <div class="step-content">
+            <div class="step-title">打开前端项目</div>
+            <p class="no-indent" style="text-indent:0;">在VS Code中选择 <code>File → Open Folder</code>，选择前端Vue项目根目录（包含package.json的文件夹）。</p>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">2</span>
+        <div class="step-content">
+            <div class="step-title">安装项目依赖</div>
+            <p class="no-indent" style="text-indent:0;">按 <code>Ctrl + `</code> 打开终端，执行以下命令安装依赖：</p>
+            <pre><code>npm install
+
+# 或使用淘宝镜像加速
+npm install --registry=https://registry.npmmirror.com</code></pre>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">3</span>
+        <div class="step-content">
+            <div class="step-title">配置API接口地址</div>
+            <p class="no-indent" style="text-indent:0;">检查 <code>vite.config.js</code> 或 <code>.env.development</code> 中的代理配置，确保前端请求能正确转发到后端服务：</p>
+            <pre><code>// vite.config.js
+server: {
+    proxy: {
+        '/api': {
+            target: 'http://localhost:8080',
+            changeOrigin: true,
+            rewrite: (path) => path.replace(/^\/api/, '')
+        }
+    }
+}</code></pre>
+        </div>
+    </div>
+    <div class="step-item">
+        <span class="step-num">4</span>
+        <div class="step-content">
+            <div class="step-title">启动前端服务</div>
+            <pre><code>npm run dev
+
+# 预期输出：
+# VITE v4.x.x ready in xxx ms
+# Local: http://localhost:5173/</code></pre>
+            <p class="no-indent" style="text-indent:0;">打开浏览器访问 <code>http://localhost:5173</code> 即可看到系统界面。</p>
+        </div>
+    </div>
+</div>
+
+<h1 id="sec4">四、需求分析</h1>
+
+<h2 id="sec4-1">4.1 功能需求</h2>
+<p>本系统面向三类用户角色：普通用户（学生/教职工）、商家和管理员。根据不同角色的使用场景，系统功能需求划分如下：</p>
+
+<table>
+    <caption data-label="表4">系统功能需求列表</caption>
+    <thead>
+        <tr><th>角色</th><th>功能模块</th><th>功能描述</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td rowspan="5">普通用户</td>
+            <td>用户注册/登录</td>
+            <td>支持手机号注册，账号密码登录，退出登录</td>
+        </tr>
+        <tr>
+            <td>商家浏览</td>
+            <td>查看校园周边商家列表，按分类筛选</td>
+        </tr>
+        <tr>
+            <td>菜品点单</td>
+            <td>浏览商家菜品，加入购物车，在线下单</td>
+        </tr>
+        <tr>
+            <td>订单管理</td>
+            <td>查看历史订单，订单状态跟踪，确认收货</td>
+        </tr>
+        <tr>
+            <td>评价反馈</td>
+            <td>对已完成订单进行评分和文字评价</td>
+        </tr>
+        <tr>
+            <td rowspan="4">商家</td>
+            <td>商家入驻</td>
+            <td>提交商家信息申请入驻平台</td>
+        </tr>
+        <tr>
+            <td>菜品管理</td>
+            <td>添加、修改、下架菜品，管理菜品分类</td>
+        </tr>
+        <tr>
+            <td>订单处理</td>
+            <td>接收新订单，更新订单状态（接单/配送/完成）</td>
+        </tr>
+        <tr>
+            <td>经营统计</td>
+            <td>查看营业数据、订单量、收入统计</td>
+        </tr>
+        <tr>
+            <td rowspan="3">管理员</td>
+            <td>用户管理</td>
+            <td>查看和管理注册用户与商家账户</td>
+        </tr>
+        <tr>
+            <td>商家审核</td>
+            <td>审核商家入驻申请，管理商家状态</td>
+        </tr>
+        <tr>
+            <td>系统管理</td>
+            <td>管理系统公告、轮播图、数据备份</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="sec4-2">4.2 非功能需求</h2>
+<p>除功能需求外，系统还需满足以下非功能性需求：</p>
+
+<ul>
+    <li><strong>性能要求</strong>：页面响应时间不超过2秒，支持并发用户数不少于100人</li>
+    <li><strong>安全性要求</strong>：用户密码采用MD5加密存储，敏感操作需身份验证，防止SQL注入和XSS攻击</li>
+    <li><strong>可用性要求</strong>：系统界面简洁直观，操作流程清晰，提供良好的用户体验</li>
+    <li><strong>可维护性要求</strong>：代码结构清晰、注释完善，便于后续功能扩展和问题排查</li>
+    <li><strong>兼容性要求</strong>：支持主流浏览器（Chrome、Firefox、Edge）的正常访问</li>
+</ul>
+
+<h1 id="sec5">五、系统设计</h1>
+
+<h2 id="sec5-1">5.1 系统架构设计</h2>
+<p>本系统采用前后端分离的B/S架构模式，前端基于Vue.js构建单页面应用（SPA），后端基于SpringBoot提供RESTful API服务。前后端通过JSON格式进行数据交互，整体架构分为表现层、业务逻辑层和数据持久层。</p>
+
+<div class="highlight-box">
+    <div class="highlight-box-title">系统架构分层说明</div>
+    <ul>
+        <li><strong>表现层（Presentation Layer）</strong>：Vue.js前端项目，负责用户界面渲染和交互处理</li>
+        <li><strong>控制层（Controller Layer）</strong>：SpringBoot Controller，接收HTTP请求，调用业务层方法</li>
+        <li><strong>业务层（Service Layer）</strong>：处理核心业务逻辑，包括用户认证、订单处理、数据统计等</li>
+        <li><strong>持久层（Mapper/DAO Layer）</strong>：MyBatis-Plus Mapper接口，执行数据库CRUD操作</li>
+        <li><strong>数据库层（Database Layer）</strong>：MySQL关系型数据库，存储系统全部业务数据</li>
+    </ul>
+</div>
+
+<h2 id="sec5-2">5.2 数据库设计</h2>
+<p>根据系统功能需求，数据库共设计8张核心数据表，表结构如下：</p>
+
+<table>
+    <caption data-label="表5">数据库表结构概览</caption>
+    <thead>
+        <tr><th>表名</th><th>说明</th><th>主要字段</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>user</td><td>用户表</td><td>id, username, password, phone, role, status, create_time</td></tr>
+        <tr><td>merchant</td><td>商家表</td><td>id, user_id, name, address, phone, category, status, rating</td></tr>
+        <tr><td>category</td><td>菜品分类表</td><td>id, merchant_id, name, sort_order</td></tr>
+        <tr><td>dish</td><td>菜品表</td><td>id, merchant_id, category_id, name, price, image, description, status</td></tr>
+        <tr><td>cart</td><td>购物车表</td><td>id, user_id, dish_id, quantity, create_time</td></tr>
+        <tr><td>orders</td><td>订单表</td><td>id, user_id, merchant_id, total_amount, status, address, create_time</td></tr>
+        <tr><td>order_detail</td><td>订单明细表</td><td>id, order_id, dish_id, dish_name, price, quantity</td></tr>
+        <tr><td>review</td><td>评价表</td><td>id, order_id, user_id, merchant_id, rating, content, create_time</td></tr>
+    </tbody>
+</table>
+
+<h3>5.2.1 用户表（user）</h3>
+<pre><code>CREATE TABLE `user` (
+  `id` BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '用户ID',
+  `username` VARCHAR(50) NOT NULL COMMENT '用户名',
+  `password` VARCHAR(64) NOT NULL COMMENT '密码（MD5加密）',
+  `phone` VARCHAR(20) NOT NULL COMMENT '手机号',
+  `avatar` VARCHAR(200) COMMENT '头像URL',
+  `role` TINYINT DEFAULT 0 COMMENT '角色：0-用户，1-商家，2-管理员',
+  `status` TINYINT DEFAULT 1 COMMENT '状态：0-禁用，1-正常',
+  `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_phone` (`phone`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';</code></pre>
+
+<h3>5.2.2 订单表（orders）</h3>
+<pre><code>CREATE TABLE `orders` (
+  `id` BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '订单ID',
+  `user_id` BIGINT NOT NULL COMMENT '用户ID',
+  `merchant_id` BIGINT NOT NULL COMMENT '商家ID',
+  `order_no` VARCHAR(32) NOT NULL COMMENT '订单编号',
+  `total_amount` DECIMAL(10,2) NOT NULL COMMENT '订单总金额',
+  `status` TINYINT DEFAULT 0 COMMENT '状态：0-待支付，1-已支付，2-已接单，3-配送中，4-已完成，5-已取消',
+  `address` VARCHAR(200) NOT NULL COMMENT '配送地址',
+  `remark` VARCHAR(500) COMMENT '备注',
+  `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `pay_time` DATETIME COMMENT '支付时间',
+  UNIQUE KEY `uk_order_no` (`order_no`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_merchant_id` (`merchant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单表';</code></pre>
+
+<h2 id="sec5-3">5.3 接口设计</h2>
+<p>后端采用RESTful风格设计API接口，主要接口列表如下：</p>
+
+<table>
+    <caption data-label="表6">核心API接口列表</caption>
+    <thead>
+        <tr><th>接口地址</th><th>请求方式</th><th>功能说明</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>/api/user/register</td><td>POST</td><td>用户注册</td></tr>
+        <tr><td>/api/user/login</td><td>POST</td><td>用户登录</td></tr>
+        <tr><td>/api/user/info</td><td>GET</td><td>获取当前用户信息</td></tr>
+        <tr><td>/api/merchant/list</td><td>GET</td><td>获取商家列表</td></tr>
+        <tr><td>/api/merchant/detail/{id}</td><td>GET</td><td>获取商家详情</td></tr>
+        <tr><td>/api/dish/list/{merchantId}</td><td>GET</td><td>获取商家菜品列表</td></tr>
+        <tr><td>/api/cart/add</td><td>POST</td><td>添加商品到购物车</td></tr>
+        <tr><td>/api/cart/list</td><td>GET</td><td>获取购物车列表</td></tr>
+        <tr><td>/api/order/create</td><td>POST</td><td>创建订单</td></tr>
+        <tr><td>/api/order/list</td><td>GET</td><td>获取订单列表</td></tr>
+        <tr><td>/api/order/status/{orderId}</td><td>PUT</td><td>更新订单状态</td></tr>
+        <tr><td>/api/review/add</td><td>POST</td><td>提交评价</td></tr>
+    </tbody>
+</table>
+
+<h1 id="sec6">六、系统实现</h1>
+
+<h2 id="sec6-1">6.1 后端核心代码</h2>
+
+<h3>6.1.1 项目依赖配置（pom.xml）</h3>
+<pre><code>&lt;dependencies&gt;
+    &lt;!-- SpringBoot Web Starter --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+    
+    &lt;!-- MyBatis-Plus --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.baomidou&lt;/groupId&gt;
+        &lt;artifactId&gt;mybatis-plus-boot-starter&lt;/artifactId&gt;
+        &lt;version&gt;3.5.5&lt;/version&gt;
+    &lt;/dependency&gt;
+    
+    &lt;!-- MySQL Connector --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.mysql&lt;/groupId&gt;
+        &lt;artifactId&gt;mysql-connector-j&lt;/artifactId&gt;
+        &lt;scope&gt;runtime&lt;/scope&gt;
+    &lt;/dependency&gt;
+    
+    &lt;!-- Lombok --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.projectlombok&lt;/groupId&gt;
+        &lt;artifactId&gt;lombok&lt;/artifactId&gt;
+        &lt;optional&gt;true&lt;/optional&gt;
+    &lt;/dependency&gt;
+    
+    &lt;!-- JWT Token --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;io.jsonwebtoken&lt;/groupId&gt;
+        &lt;artifactId&gt;jjwt&lt;/artifactId&gt;
+        &lt;version&gt;0.12.3&lt;/version&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+
+<h3>6.1.2 统一响应封装类（Result.java）</h3>
+<pre><code>package com.campusfood.common;
+
+import lombok.Data;
+
+/**
+ * 统一API响应结果封装
+ * @param &lt;T&gt; 响应数据类型
+ */
+@Data
+public class Result&lt;T&gt; {
+    private Integer code;
+    private String msg;
+    private T data;
+
+    public static &lt;T&gt; Result&lt;T&gt; success(T data) {
+        Result&lt;T&gt; result = new Result&lt;&gt;();
+        result.code = 200;
+        result.msg = "操作成功";
+        result.data = data;
+        return result;
+    }
+
+    public static &lt;T&gt; Result&lt;T&gt; success() {
+        return success(null);
+    }
+
+    public static &lt;T&gt; Result&lt;T&gt; error(String msg) {
+        Result&lt;T&gt; result = new Result&lt;&gt;();
+        result.code = 500;
+        result.msg = msg;
+        return result;
+    }
+}</code></pre>
+
+<h3>6.1.3 订单服务实现类（OrderServiceImpl.java）</h3>
+<pre><code>package com.campusfood.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.campusfood.common.Result;
+import com.campusfood.entity.*;
+import com.campusfood.mapper.*;
+import com.campusfood.service.OrderService;
+import com.campusfood.vo.OrderVO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * 订单服务实现类
+ * 处理订单创建、查询、状态更新等核心业务逻辑
+ */
+@Service
+@RequiredArgsConstructor
+public class OrderServiceImpl extends ServiceImpl&lt;OrderMapper, Orders&gt; 
+        implements OrderService {
+
+    private final OrderMapper orderMapper;
+    private final OrderDetailMapper orderDetailMapper;
+    private final CartMapper cartMapper;
+    private final DishMapper dishMapper;
+
+    /**
+     * 创建订单
+     * @param userId 用户ID
+     * @param address 配送地址
+     * @param remark 备注信息
+     * @return 订单创建结果
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result&lt;String&gt; createOrder(Long userId, String address, String remark) {
+        // 查询用户购物车
+        LambdaQueryWrapper&lt;Cart&gt; wrapper = new LambdaQueryWrapper&lt;&gt;();
+        wrapper.eq(Cart::getUserId, userId);
+        List&lt;Cart&gt; cartList = cartMapper.selectList(wrapper);
+        
+        if (cartList == null || cartList.isEmpty()) {
+            return Result.error("购物车为空，无法下单");
+        }
+        
+        // 计算订单总金额
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (Cart cart : cartList) {
+            Dish dish = dishMapper.selectById(cart.getDishId());
+            if (dish != null) {
+                totalAmount = totalAmount.add(
+                    dish.getPrice().multiply(new BigDecimal(cart.getQuantity()))
+                );
+            }
+        }
+        
+        // 创建订单
+        Orders order = new Orders();
+        order.setUserId(userId);
+        order.setMerchantId(cartList.get(0).getMerchantId());
+        order.setOrderNo("CF" + UUID.randomUUID().toString().replace("-", "").substring(0, 16));
+        order.setTotalAmount(totalAmount);
+        order.setStatus(0);
+        order.setAddress(address);
+        order.setRemark(remark);
+        order.setCreateTime(LocalDateTime.now());
+        orderMapper.insert(order);
+        
+        // 创建订单明细
+        for (Cart cart : cartList) {
+            Dish dish = dishMapper.selectById(cart.getDishId());
+            OrderDetail detail = new OrderDetail();
+            detail.setOrderId(order.getId());
+            detail.setDishId(cart.getDishId());
+            detail.setDishName(dish.getName());
+            detail.setPrice(dish.getPrice());
+            detail.setQuantity(cart.getQuantity());
+            orderDetailMapper.insert(detail);
+        }
+        
+        // 清空购物车
+        cartMapper.delete(wrapper);
+        
+        return Result.success(order.getOrderNo());
+    }
+}</code></pre>
+
+<h2 id="sec6-2">6.2 前端核心代码</h2>
+
+<h3>6.2.1 Axios请求封装（request.js）</h3>
+<pre><code>import axios from 'axios'
+import { ElMessage } from 'element-plus'
+
+// 创建axios实例
+const request = axios.create({
+    baseURL: '/api',
+    timeout: 10000
+})
+
+// 请求拦截器
+request.interceptors.request.use(
+    config => {
+        const token = localStorage.getItem('token')
+        if (token) {
+            config.headers.Authorization = 'Bearer ' + token
+        }
+        return config
+    },
+    error => {
+        return Promise.reject(error)
+    }
+)
+
+// 响应拦截器
+request.interceptors.response.use(
+    response => {
+        const res = response.data
+        if (res.code !== 200) {
+            ElMessage.error(res.msg || '请求失败')
+            return Promise.reject(new Error(res.msg))
+        }
+        return res.data
+    },
+    error => {
+        ElMessage.error('网络错误，请稍后重试')
+        return Promise.reject(error)
+    }
+)
+
+export default request</code></pre>
+
+<h3>6.2.2 登录页面组件（Login.vue）</h3>
+<pre><code>&lt;template&gt;
+  &lt;div class="login-container"&gt;
+    &lt;el-card class="login-box"&gt;
+      &lt;h2 class="title"&gt;校园外卖平台&lt;/h2&gt;
+      &lt;el-form :model="form" :rules="rules" ref="formRef"&gt;
+        &lt;el-form-item prop="phone"&gt;
+          &lt;el-input 
+            v-model="form.phone" 
+            placeholder="请输入手机号"
+            :prefix-icon="User"
+          /&gt;
+        &lt;/el-form-item&gt;
+        &lt;el-form-item prop="password"&gt;
+          &lt;el-input 
+            v-model="form.password" 
+            type="password" 
+            placeholder="请输入密码"
+            :prefix-icon="Lock"
+            @keyup.enter="handleLogin"
+          /&gt;
+        &lt;/el-form-item&gt;
+        &lt;el-form-item&gt;
+          &lt;el-button 
+            type="primary" 
+            class="login-btn" 
+            @click="handleLogin"
+            :loading="loading"
+          &gt;
+            登 录
+          &lt;/el-button&gt;
+        &lt;/el-form-item&gt;
+        &lt;div class="register-link"&gt;
+          &lt;router-link to="/register"&gt;还没有账号？立即注册&lt;/router-link&gt;
+        &lt;/div&gt;
+      &lt;/el-form&gt;
+    &lt;/el-card&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
+import { User, Lock } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import request from '@/utils/request'
+
+const router = useRouter()
+const formRef = ref()
+const loading = ref(false)
+
+const form = reactive({
+  phone: '',
+  password: ''
+})
+
+const rules = {
+  phone: [
+    { required: true, message: '请输入手机号', trigger: 'blur' },
+    { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' }
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, message: '密码至少6位', trigger: 'blur' }
+  ]
+}
+
+const handleLogin = async () => {
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+  
+  loading.value = true
+  try {
+    const data = await request.post('/user/login', form)
+    localStorage.setItem('token', data.token)
+    localStorage.setItem('userInfo', JSON.stringify(data.userInfo))
+    ElMessage.success('登录成功')
+    router.push('/home')
+  } catch (error) {
+    console.error(error)
+  } finally {
+    loading.value = false
+  }
+}
+&lt;/script&gt;</code></pre>
+
+<h2 id="sec6-3">6.3 系统功能展示</h2>
+<p>系统实现的主要功能模块包括用户端、商家端和管理端三大模块，各模块主要界面和功能说明如下：</p>
+
+<table>
+    <caption data-label="表7">系统功能模块说明</caption>
+    <thead>
+        <tr><th>模块</th><th>主要功能</th><th>功能说明</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td rowspan="3">用户端</td>
+            <td>首页浏览</td>
+            <td>展示推荐商家、菜品分类、轮播广告等内容</td>
+        </tr>
+        <tr>
+            <td>点单流程</td>
+            <td>选择商家 → 浏览菜品 → 加入购物车 → 确认下单 → 在线支付</td>
+        </tr>
+        <tr>
+            <td>个人中心</td>
+            <td>查看订单历史、管理收货地址、修改个人信息</td>
+        </tr>
+        <tr>
+            <td rowspan="2">商家端</td>
+            <td>菜品管理</td>
+            <td>新增/编辑/下架菜品，设置菜品分类和价格</td>
+        </tr>
+        <tr>
+            <td>订单管理</td>
+            <td>实时接收订单，更新订单状态，查看营业收入</td>
+        </tr>
+        <tr>
+            <td>管理端</td>
+            <td>平台管理</td>
+            <td>用户管理、商家审核、数据统计、系统配置</td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="highlight-box">
+    <div class="highlight-box-title">核心业务流程</div>
+    <p class="no-indent" style="text-indent:0;">用户点单的核心业务流程为：用户登录 → 浏览商家列表 → 进入商家查看菜品 → 将菜品加入购物车 → 填写配送地址并下单 → 系统生成订单 → 商家接单并配送 → 用户确认收货 → 用户评价。整个流程数据通过前后端API接口交互，订单状态实时同步。</p>
+</div>
+
+<h1 id="sec7">七、总结与展望</h1>
+
+<p>本项目设计并实现了一套基于SpringBoot+Vue的校园外卖点单平台，采用前后端分离的架构模式，实现了用户注册登录、商家入驻、菜品浏览、在线下单、订单管理、评价反馈等核心功能。通过本次课程设计，深入实践了SpringBoot框架的核心特性，包括自动配置、依赖注入、声明式事务管理等；同时掌握了Vue.js组件化开发、Vue Router路由管理、Axios HTTP通信等前端技术。</p>
+
+<p>在开发环境搭建方面，详细配置了VS Code作为集成开发环境，安装了Extension Pack for Java、Spring Boot Extension Pack、Volar等核心插件，实现了Java后端和Vue前端的一站式开发体验。VS Code轻量高效的特点，配合丰富的插件生态，极大地提升了开发效率。</p>
+
+<p>系统的不足之处和未来改进方向包括：</p>
+<ul>
+    <li><strong>实时通信</strong>：当前订单状态刷新依赖前端轮询，后续可集成WebSocket实现实时推送</li>
+    <li><strong>支付功能</strong>：目前支付环节为模拟实现，可接入微信支付、支付宝等真实支付接口</li>
+    <li><strong>推荐算法</strong>：可增加基于用户历史订单的个性化菜品推荐功能</li>
+    <li><strong>移动端适配</strong>：进一步优化移动端界面体验，或开发配套的小程序版本</li>
+    <li><strong>缓存优化</strong>：引入Redis缓存热点数据，减轻数据库压力，提升系统性能</li>
+</ul>
+
+<p>通过本次课程设计，不仅巩固了Java Web开发的相关知识，也对软件工程的全流程开发有了更深入的理解，为今后的学习和工作积累了宝贵的实践经验。</p>
+
+<!-- ==================== REFERENCES ==================== -->
+<div class="references" id="references">
+    <h1>参考文献</h1>
+    <ol>
+        <li id="ref-1">王松. SpringBoot+Vue全栈开发实战[M]. 北京: 清华大学出版社, 2022.</li>
+        <li id="ref-2">朱建昕, 宋冰. 基于SpringBoot的Web系统设计与实现[J]. 电脑编程技巧与维护, 2021(8): 12-14.</li>
+        <li id="ref-3">阮晔晔. Vue.js前端开发实战[M]. 北京: 人民邮电出版社, 2021.</li>
+        <li id="ref-4">李建华, 张军. 基于前后端分离的Web应用架构研究与实践[J]. 计算机技术与发展, 2020, 30(6): 112-116.</li>
+        <li id="ref-5">Craig Walls. Spring Boot in Action[M]. Manning Publications, 2022.</li>
+    </ol>
+</div>
+
+<div class="footer-note">
+    <p class="no-indent">—— 报告结束 ——</p>
+</div>
+
+</div><!-- end content -->
+
+</body>
+</html>

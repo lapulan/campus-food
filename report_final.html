@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>基于SpringBoot+Vue的校园外卖点单平台的设计与实现</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            margin: 0; padding: 0;
+            font-family: "Noto Serif SC", "SimSun", serif;
+            font-size: 12pt; line-height: 1.8; color: #333;
+            text-align: justify; text-align-last: left;
+            string-set: doctitle "";
+        }
+
+        @page { size: A4; margin: 2.5cm 2.5cm;
+            @top-center { content: string(doctitle); font-size: 9pt; color: #888; }
+            @bottom-center { content: counter(page); font-size: 9pt; color: #888; }
+        }
+        @page :first { margin: 0; @top-center { content: none; } @bottom-center { content: none; } }
+        @page cover { margin: 0; @top-center { content: none; } @bottom-center { content: none; } }
+        @page toc { @top-center { content: none; } @bottom-center { content: none; } }
+        @page abstract-page { @top-center { content: none; } @bottom-center { content: none; } }
+
+        /* Cover */
+        .cover {
+            page: cover; width: 210mm; height: 297mm;
+            position: relative; overflow: hidden;
+            page-break-after: always;
+            display: flex; flex-direction: column;
+            align-items: center; padding-top: 3cm;
+        }
+        .cover-top {
+            width: 100%; text-align: center; margin-bottom: 2cm;
+        }
+        .cover-university {
+            font-size: 22pt; font-weight: 700; letter-spacing: 0.3em;
+            color: #333; margin-bottom: 0.5cm;
+        }
+        .cover-course {
+            font-size: 26pt; font-weight: 700; color: #c0392b;
+            letter-spacing: 0.2em; margin-bottom: 0.3cm;
+        }
+        .cover-subtitle {
+            font-size: 20pt; font-weight: 700; color: #333;
+            letter-spacing: 0.3em;
+        }
+        .cover-info-table {
+            width: 70%; margin-top: 3cm; border-collapse: collapse;
+        }
+        .cover-info-table td {
+            padding: 0.6em 0.5em; font-size: 14pt; border-bottom: 1px solid #333;
+        }
+        .cover-info-table td:first-child {
+            width: 30%; text-align: right; font-weight: 600;
+            border-bottom: none;
+        }
+        .cover-info-table td:last-child {
+            width: 70%; padding-left: 1em;
+        }
+        .cover-date {
+            position: absolute; bottom: 3cm;
+            font-size: 14pt; color: #333;
+        }
+
+        /* TOC */
+        .toc-page { page: toc; page-break-after: always; }
+        .toc-title {
+            font-size: 18pt; font-weight: 700; text-align: center;
+            margin-bottom: 1.2cm; letter-spacing: 0.5em;
+        }
+        .toc { list-style: none; padding: 0; }
+        .toc li { margin-bottom: 0.5em; }
+        .toc a {
+            color: #333; text-decoration: none; display: flex;
+            width: 100%; align-items: baseline;
+        }
+        .toc a::after {
+            content: leader('.') target-counter(attr(href url), page);
+            flex: 1; text-align: right;
+        }
+        .toc-l1 { font-weight: 600; font-size: 12pt; }
+        .toc-l2 { padding-left: 2em; font-size: 11pt; }
+
+        /* Headings */
+        h1 {
+            font-size: 16pt; font-weight: 700; color: #222;
+            margin: 1cm 0 0.5cm 0; padding-bottom: 0.2cm;
+            border-bottom: 2px solid #333;
+            string-set: doctitle content();
+            page-break-after: avoid;
+        }
+        h2 {
+            font-size: 14pt; font-weight: 600; color: #333;
+            margin: 0.8cm 0 0.4cm 0; page-break-after: avoid;
+        }
+        h3 {
+            font-size: 12pt; font-weight: 600; color: #444;
+            margin: 0.5cm 0 0.3cm 0; page-break-after: avoid;
+        }
+        p { margin-bottom: 0.4cm; text-indent: 2em; }
+        .no-indent { text-indent: 0; }
+        ul, ol { margin: 0.3cm 0 0.3cm 2em; }
+        li { margin-bottom: 0.2em; }
+
+        /* Tables (three-line) */
+        table {
+            width: 100%; max-width: 100%; border-collapse: collapse;
+            margin: 0.5cm 0; font-size: 10.5pt; page-break-inside: avoid;
+        }
+        table caption {
+            font-weight: 600; margin-bottom: 0.3cm; text-align: center;
+            font-size: 10.5pt;
+        }
+        table caption::before { content: attr(data-label) "  "; font-weight: 700; }
+        thead { border-top: 2px solid #333; border-bottom: 1px solid #333; }
+        tbody { border-bottom: 2px solid #333; }
+        th, td { padding: 0.4em 0.6em; text-align: left; vertical-align: top; }
+        th { font-weight: 600; background: #f8f9fa; }
+        tr { page-break-inside: avoid; }
+
+        /* Code */
+        pre {
+            background: #f8f9fa; border: 1px solid #e0e0e0;
+            border-left: 3px solid #42b883;
+            padding: 0.6em 0.8em; margin: 0.4cm 0;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 8.5pt; line-height: 1.45;
+            overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;
+            page-break-inside: avoid;
+        }
+        code {
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            font-size: 9.5pt; background: #f0f0f0;
+            padding: 0.1em 0.25em; border-radius: 2px;
+        }
+        pre code { background: none; padding: 0; font-size: 8.5pt; }
+
+        /* Highlight box */
+        .highlight-box {
+            border-left: 3px solid #42b883; background: #f8f9fa;
+            padding: 0.6em 0.8em; margin: 0.5cm 0; page-break-inside: avoid;
+        }
+        .highlight-title { font-weight: 700; font-size: 11pt; margin-bottom: 0.3em; color: #2c3e50; }
+        .highlight-box ul { margin: 0; padding-left: 1.5em; }
+
+        /* Info page */
+        .info-page { page-break-after: always; }
+        .info-title { font-size: 14pt; font-weight: 700; text-align: center; margin-bottom: 0.8cm; }
+        .info-row { display: flex; margin-bottom: 0.5em; font-size: 11pt; }
+        .info-label { width: 8em; font-weight: 600; }
+        .info-value { flex: 1; }
+        .abstract-box { border: 1px solid #333; padding: 0.8em; margin: 0.5cm 0; }
+        .abstract-label { font-weight: 700; }
+
+        /* Grading table */
+        .grade-table { margin: 0.5cm 0; }
+        .grade-table th, .grade-table td { text-align: center; }
+        .grade-table th:first-child, .grade-table td:first-child { text-align: left; }
+
+        /* Overflow prevention */
+        pre, table, figure, img, svg, blockquote { max-width: 100%; box-sizing: border-box; }
+        a { color: #333; text-decoration: none; }
+
+        /* References */
+        .references { margin-top: 0.8cm; }
+        .references ol { font-size: 10.5pt; line-height: 1.8; }
+        .references li { margin-bottom: 0.3em; padding-left: 0.5em; text-indent: -0.5em; }
+
+        /* Step list */
+        .step-item { display: flex; margin-bottom: 0.5em; }
+        .step-num {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 1.5em; height: 1.5em; background: #42b883; color: white;
+            font-weight: 700; font-size: 9pt; border-radius: 50%;
+            flex-shrink: 0; margin-right: 0.5em; margin-top: 0.1em;
+        }
+        .step-content { flex: 1; }
+        .step-title { font-weight: 600; color: #2c3e50; }
+
+        .footer-note {
+            margin-top: 1cm; padding-top: 0.4cm;
+            border-top: 1px solid #ddd; font-size: 10pt; color: #666; text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ==================== COVER ==================== -->
+<div class="cover">
+    <div class="cover-top">
+        <div class="cover-university">安徽科技工程大学</div>
+        <div class="cover-course">《Java框架技术》</div>
+        <div class="cover-subtitle">课程报告</div>
+    </div>
+    <table class="cover-info-table">
+        <tr><td>题 目:</td><td>基于SpringBoot+Vue的校园外卖点单平台的设计与实现</td></tr>
+        <tr><td>姓 名:</td><td>&nbsp;</td></tr>
+        <tr><td>学 院:</td><td>信息与网络工程学院</td></tr>
+        <tr><td>专 业:</td><td>计算机科学与技术</td></tr>
+        <tr><td>班 级:</td><td>&nbsp;</td></tr>
+        <tr><td>学 号:</td><td>&nbsp;</td></tr>
+        <tr><td>授课教师:</td><td>&nbsp;</td></tr>
+    </table>
+    <div class="cover-date">2025年 6 月</div>
+</div>
+
+<!-- ==================== INFO PAGE ==================== -->
+<div class="info-page">
+    <div class="info-title">课程论文（设计）基本信息</div>
+    <div class="info-row"><span class="info-label">学号</span><span class="info-value">__________</span></div>
+    <div class="info-row"><span class="info-label">姓名</span><span class="info-value">__________</span></div>
+    <div class="info-row"><span class="info-label">班级</span><span class="info-value">__________</span></div>
+    <div class="info-row"><span class="info-label">自评等级</span><span class="info-value">__________（A-E）</span></div>
+    <div class="info-row"><span class="info-label">论文课题</span><span class="info-value">基于SpringBoot+Vue的校园外卖点单平台的设计与实现</span></div>
+
+    <div class="abstract-box">
+        <span class="abstract-label">论文摘要：</span>
+        <p class="no-indent" style="text-indent:0; display:inline;">
+            随着互联网技术的飞速发展和校园生活节奏的加快，传统的外卖点单方式已难以满足大学生群体对便捷、高效餐饮服务的需求。本文设计并实现了一套基于SpringBoot+Vue的校园外卖点单平台，旨在为校园内的师生提供便捷的外卖点餐服务，同时为校园周边商家提供线上销售渠道。系统采用前后端分离的架构设计，后端基于SpringBoot框架整合MyBatis-Plus实现数据持久化，使用MySQL作为关系型数据库；前端采用Vue.js框架结合Element Plus组件库构建用户界面。平台实现了用户注册登录、商家浏览、菜品点单、购物车管理、在线下单、订单管理等核心功能。开发过程中使用VS Code作为集成开发环境，配合丰富的插件生态提升开发效率。经过测试，系统运行稳定、界面友好、功能完善，能够有效满足校园场景下的外卖点单需求，具有良好的实际应用价值。
+        </p>
+    </div>
+
+    <p><strong>关键词：</strong>SpringBoot；Vue.js；校园外卖；前后端分离；MyBatis</p>
+    <p><strong>项目网址：</strong>https://gitee.com/你的用户名/campus-food.git</p>
+
+    <table class="grade-table">
+        <caption data-label="表1">评分细节表</caption>
+        <thead>
+            <tr><th>项目</th><th>项目比例</th><th>分数（百分制）</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>平时成绩</td><td>30%</td><td></td></tr>
+            <tr><td>课程设计</td><td>30%</td><td></td></tr>
+            <tr><td>课程报告</td><td>40%</td><td></td></tr>
+            <tr><td>评语</td><td colspan="2"></td></tr>
+            <tr><td>总评</td><td colspan="2">教师签名：</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- ==================== TOC ==================== -->
+<div class="toc-page">
+    <div class="toc-title">目  录</div>
+    <ul class="toc">
+        <li class="toc-l1"><a href="#sec1">1 基于SpringBoot+Vue的校园外卖点单平台概述</a></li>
+        <li class="toc-l2"><a href="#sec1-1">1.1 研究目的和研究意义</a></li>
+        <li class="toc-l2"><a href="#sec1-2">1.2 研究现状和发展趋势</a></li>
+        <li class="toc-l1"><a href="#sec2">2 开发技术简介</a></li>
+        <li class="toc-l2"><a href="#sec2-1">2.1 SpringBoot框架简介</a></li>
+        <li class="toc-l2"><a href="#sec2-2">2.2 Vue.js前端框架简介</a></li>
+        <li class="toc-l2"><a href="#sec2-3">2.3 MyBatis-Plus持久层框架简介</a></li>
+        <li class="toc-l2"><a href="#sec2-4">2.4 MySQL数据库简介</a></li>
+        <li class="toc-l2"><a href="#sec2-5">2.5 VS Code开发环境简介</a></li>
+        <li class="toc-l1"><a href="#sec3">3 系统分析与设计</a></li>
+        <li class="toc-l2"><a href="#sec3-1">3.1 需求分析</a></li>
+        <li class="toc-l2"><a href="#sec3-2">3.2 系统架构设计</a></li>
+        <li class="toc-l2"><a href="#sec3-3">3.3 数据库设计</a></li>
+        <li class="toc-l1"><a href="#sec4">4 详细设计与实现</a></li>
+        <li class="toc-l2"><a href="#sec4-1">4.1 开发环境配置</a></li>
+        <li class="toc-l2"><a href="#sec4-2">4.2 后端核心设计与实现</a></li>
+        <li class="toc-l2"><a href="#sec4-3">4.3 前端核心设计与实现</a></li>
+        <li class="toc-l2"><a href="#sec4-4">4.4 系统功能展示</a></li>
+        <li class="toc-l1"><a href="#sec5">5 总结</a></li>
+        <li class="toc-l1"><a href="#references">参考文献</a></li>
+    </ul>
+</div>
+
+<!-- ==================== CONTENT ==================== -->
+<div class="content">
+
+<h1 id="sec1">1 基于SpringBoot+Vue的校园外卖点单平台概述</h1>
+
+<h2 id="sec1-1">1.1 研究目的和研究意义</h2>
+<p>近年来，随着移动互联网的普及和在线支付技术的成熟，外卖行业得到了迅猛发展。大学校园作为年轻人高度聚集的场所，外卖需求尤为旺盛。然而，传统的外卖平台（如美团、饿了么）主要面向全社会，在校园场景中存在配送距离远、配送费用高、无法送达至宿舍等痛点问题。针对上述问题，开发一套专注于校园内部的外卖点单平台具有重要的现实意义。</p>
+<p>本项目的开发目的主要包括以下几个方面：为校园师生提供一站式在线点餐服务，提升就餐便利性；为校园周边商家提供线上展示和销售渠道，帮助商家拓展客源；通过完整的项目开发流程，实践SpringBoot+Vue前后端分离开发模式，加深对Java Web开发技术的理解和掌握；探索互联网技术与校园生活服务的融合方式，为智慧校园建设提供参考。</p>
+
+<h2 id="sec1-2">1.2 研究现状和发展趋势</h2>
+<p>当前，国内外卖市场已经形成了以美团、饿了么为代表的寡头格局，这些平台功能完善、用户基数庞大，但在校园细分场景下的服务体验仍有不足。校园外卖作为外卖行业的垂直细分领域，具有用户需求集中、配送范围小、时效性要求高等特点，市场对专注校园场景的外卖平台存在一定需求。</p>
+<p>在技术架构方面，前后端分离已成为Web应用开发的主流趋势。SpringBoot作为Java生态中最流行的微服务框架，凭借其自动配置、开箱即用的特性，极大地简化了后端开发流程。Vue.js作为渐进式前端框架，以其轻量、易学、组件化的特点，在国内前端开发领域占据重要地位。SpringBoot+Vue的技术组合已成为企业级Web应用开发的标准选型之一，具有广阔的应用前景。</p>
+
+<h1 id="sec2">2 开发技术简介</h1>
+
+<h2 id="sec2-1">2.1 SpringBoot框架简介</h2>
+<p>SpringBoot是由Pivotal团队开发的基于Spring框架的开源Java开发框架，其设计目标是简化Spring应用的初始搭建和开发过程。SpringBoot采用"约定大于配置"的设计理念，通过自动配置机制大大减少了开发者的配置工作量。</p>
+<p>SpringBoot框架的核心特性包括：自动配置（Auto-configuration），根据项目依赖自动配置Spring应用；起步依赖（Starter Dependencies），简化Maven配置，快速集成所需组件；内嵌服务器（Embedded Servers），内置Tomcat、Jetty等服务器，无需部署WAR文件；Actuator监控，提供生产级别的应用监控和管理功能。在本项目中，SpringBoot主要承担RESTful API开发、依赖管理、事务管理和安全控制等职责。</p>
+
+<h2 id="sec2-2">2.2 Vue.js前端框架简介</h2>
+<p>Vue.js是一套用于构建用户界面的渐进式JavaScript框架，由尤雨溪创建。Vue的核心库只关注视图层，易于上手，同时便于与第三方库或既有项目整合。Vue采用响应式数据绑定和组件化开发模式，使得开发者可以高效地构建复杂的单页面应用。</p>
+<p>Vue.js 3.x版本引入了组合式API（Composition API），提供了更灵活的代码组织方式。配合Vue Router实现前端路由管理，配合Axios实现HTTP通信，配合Element Plus等UI组件库可以快速构建美观的用户界面。在本项目中，前端技术栈采用Vue 3.x + Element Plus + Vue Router + Axios的组合。</p>
+
+<h2 id="sec2-3">2.3 MyBatis-Plus持久层框架简介</h2>
+<p>MyBatis是一款优秀的持久层框架，它支持自定义SQL、存储过程以及高级映射。MyBatis免除了几乎所有的JDBC代码以及设置参数和获取结果集的工作。MyBatis-Plus是MyBatis的增强工具，在MyBatis的基础上只做增强不做改变，为简化开发、提高效率而生。</p>
+<p>MyBatis-Plus提供了通用的CRUD操作、代码生成器、分页插件、性能分析插件等功能，极大地简化了数据库操作代码的编写。在本项目中，使用MyBatis-Plus作为数据持久层框架，配合MySQL 8.0数据库实现数据的存储和管理。</p>
+
+<h2 id="sec2-4">2.4 MySQL数据库简介</h2>
+<p>MySQL是Oracle公司开发的关系型数据库管理系统，具有性能高、成本低、可靠性好等特点，是全球最流行的开源数据库之一。MySQL 8.0版本引入了窗口函数、CTE（公用表表达式）、JSON增强等新特性，进一步提升了数据库的功能和性能。本项目采用MySQL 8.0作为后端数据存储方案，数据库设计遵循第三范式，通过合理的表结构和索引设计保证数据的一致性和查询效率。</p>
+
+<h2 id="sec2-5">2.5 VS Code开发环境简介</h2>
+<p>Visual Studio Code（简称VS Code）是由微软开发的免费、开源的跨平台代码编辑器。VS Code具有轻量、快速、功能强大的特点，支持丰富的扩展插件生态，通过安装不同的扩展可以支持几乎所有主流编程语言的开发。</p>
+<p>对于Java开发，VS Code通过Extension Pack for Java扩展包提供了完整的Java语言支持，包括智能代码补全、调试、Maven集成等功能。对于Vue开发，通过Volar扩展提供Vue单文件组件的支持。VS Code的多根工作区功能允许在一个窗口中同时管理前后端两个项目，极大地提升了全栈开发的效率。</p>
+
+<h1 id="sec3">3 系统分析与设计</h1>
+
+<h2 id="sec3-1">3.1 需求分析</h2>
+<p>本系统面向三类用户角色：普通用户（学生/教职工）、商家和管理员。根据功能需求，系统划分为以下模块：</p>
+
+<table>
+    <caption data-label="表2">系统功能需求列表</caption>
+    <thead>
+        <tr><th>角色</th><th>功能模块</th><th>功能描述</th></tr>
+    </thead>
+    <tbody>
+        <tr><td rowspan="5">普通用户</td><td>用户注册/登录</td><td>支持手机号注册，账号密码登录</td></tr>
+        <tr><td>商家浏览</td><td>查看校园周边商家列表，按分类筛选</td></tr>
+        <tr><td>菜品点单</td><td>浏览商家菜品，加入购物车，在线下单</td></tr>
+        <tr><td>订单管理</td><td>查看历史订单，订单状态跟踪</td></tr>
+        <tr><td>评价反馈</td><td>对已完成订单进行评分和文字评价</td></tr>
+        <tr><td rowspan="3">商家</td><td>商家入驻</td><td>提交商家信息申请入驻平台</td></tr>
+        <tr><td>菜品管理</td><td>添加、修改、下架菜品</td></tr>
+        <tr><td>订单处理</td><td>接收新订单，更新订单状态</td></tr>
+        <tr><td rowspan="3">管理员</td><td>用户管理</td><td>查看和管理注册用户与商家账户</td></tr>
+        <tr><td>商家审核</td><td>审核商家入驻申请</td></tr>
+        <tr><td>系统管理</td><td>管理系统公告、数据统计</td></tr>
+    </tbody>
+</table>
+
+<h2 id="sec3-2">3.2 系统架构设计</h2>
+<p>本系统采用前后端分离的B/S架构模式，整体架构分为表现层、控制层、业务逻辑层和数据持久层。</p>
+
+<div class="highlight-box">
+    <div class="highlight-title">系统架构分层说明</div>
+    <ul>
+        <li><strong>表现层</strong>：Vue.js前端项目，负责用户界面渲染和交互处理</li>
+        <li><strong>控制层</strong>：SpringBoot Controller，接收HTTP请求，调用业务层方法</li>
+        <li><strong>业务层</strong>：Service接口与实现类，处理核心业务逻辑</li>
+        <li><strong>持久层</strong>：MyBatis-Plus Mapper接口，执行数据库CRUD操作</li>
+        <li><strong>数据库层</strong>：MySQL关系型数据库，存储系统全部业务数据</li>
+    </ul>
+</div>
+
+<h2 id="sec3-3">3.3 数据库设计</h2>
+<p>根据系统功能需求，数据库共设计8张核心数据表：</p>
+
+<table>
+    <caption data-label="表3">数据库表结构概览</caption>
+    <thead>
+        <tr><th>表名</th><th>说明</th><th>主要字段</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>user</td><td>用户表</td><td>id, username, password, phone, role, status</td></tr>
+        <tr><td>merchant</td><td>商家表</td><td>id, user_id, name, address, phone, category, rating</td></tr>
+        <tr><td>category</td><td>菜品分类表</td><td>id, merchant_id, name, sort_order</td></tr>
+        <tr><td>dish</td><td>菜品表</td><td>id, merchant_id, name, price, image, description, status</td></tr>
+        <tr><td>cart</td><td>购物车表</td><td>id, user_id, dish_id, quantity</td></tr>
+        <tr><td>orders</td><td>订单表</td><td>id, user_id, order_no, total_amount, status, address</td></tr>
+        <tr><td>order_detail</td><td>订单明细表</td><td>id, order_id, dish_id, dish_name, price, quantity</td></tr>
+        <tr><td>review</td><td>评价表</td><td>id, order_id, user_id, rating, content</td></tr>
+    </tbody>
+</table>
+
+<h1 id="sec4">4 详细设计与实现</h1>
+
+<h2 id="sec4-1">4.1 开发环境配置</h2>
+<p>本项目使用VS Code作为集成开发环境，开发前需要配置以下软件和工具：</p>
+
+<table>
+    <caption data-label="表4">开发环境配置清单</caption>
+    <thead>
+        <tr><th>软件/工具</th><th>版本</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>VS Code</td><td>最新稳定版</td><td>集成开发环境</td></tr>
+        <tr><td>JDK</td><td>17+</td><td>Java开发工具包</td></tr>
+        <tr><td>Maven</td><td>3.8+</td><td>项目构建与依赖管理</td></tr>
+        <tr><td>MySQL</td><td>8.0+</td><td>关系型数据库</td></tr>
+        <tr><td>Node.js</td><td>18+ LTS</td><td>前端运行时环境</td></tr>
+    </tbody>
+</table>
+
+<p>VS Code中需要安装以下核心插件：Extension Pack for Java（Java语言支持）、Spring Boot Extension Pack（SpringBoot项目支持）、Volar（Vue组件支持）、ESLint（代码规范检查）、Prettier（代码格式化）。</p>
+
+<h2 id="sec4-2">4.2 后端核心设计与实现</h2>
+<p>后端项目采用标准Maven目录结构，使用SpringBoot 3.1.5版本。项目依赖配置如下：</p>
+
+<pre><code>&lt;parent&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+    &lt;version&gt;3.1.5&lt;/version&gt;
+&lt;/parent&gt;
+
+&lt;dependencies&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.baomidou&lt;/groupId&gt;
+        &lt;artifactId&gt;mybatis-plus-boot-starter&lt;/artifactId&gt;
+        &lt;version&gt;3.5.5&lt;/version&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.mysql&lt;/groupId&gt;
+        &lt;artifactId&gt;mysql-connector-j&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+
+<p>统一响应结果封装类Result.java实现了前后端交互的标准化响应格式：</p>
+
+<pre><code>@Data
+public class Result&lt;T&gt; {
+    private Integer code;
+    private String msg;
+    private T data;
+
+    public static &lt;T&gt; Result&lt;T&gt; success(T data) {
+        Result&lt;T&gt; r = new Result&lt;&gt;();
+        r.code = 200; r.msg = "操作成功"; r.data = data;
+        return r;
+    }
+    public static &lt;T&gt; Result&lt;T&gt; error(String msg) {
+        Result&lt;T&gt; r = new Result&lt;&gt;();
+        r.code = 500; r.msg = msg;
+        return r;
+    }
+}</code></pre>
+
+<p>用户登录功能通过JWT令牌实现身份认证，登录成功后生成Token返回给前端，后续请求通过拦截器验证Token有效性：</p>
+
+<pre><code>@PostMapping("/login")
+public Result&lt;UserVO&gt; login(@Valid @RequestBody LoginDTO dto) {
+    return userService.login(dto);
+}
+
+// JWT工具类生成Token
+public static String generateToken(Long userId, String username) {
+    return Jwts.builder()
+        .subject(String.valueOf(userId))
+        .claim("username", username)
+        .expiration(new Date(System.currentTimeMillis() + 86400000))
+        .signWith(KEY)
+        .compact();
+}</code></pre>
+
+<h2 id="sec4-3">4.3 前端核心设计与实现</h2>
+<p>前端采用Vue 3.x单页面应用架构，使用Vite作为构建工具，Element Plus作为UI组件库。项目通过proxy配置实现开发环境的跨域请求转发：</p>
+
+<pre><code>export default defineConfig({
+  plugins: [vue()],
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        rewrite: (path) =&gt; path.replace(/^\/api/, '')
+      }
+    }
+  }
+})</code></pre>
+
+<p>Axios请求封装实现了统一的请求拦截和响应处理，每个请求自动携带JWT Token：</p>
+
+<pre><code>request.interceptors.request.use(config =&gt; {
+    const token = localStorage.getItem('token');
+    if (token) config.headers.Authorization = 'Bearer ' + token;
+    return config;
+});
+
+request.interceptors.response.use(response =&gt; {
+    const res = response.data;
+    if (res.code !== 200) {
+        ElMessage.error(res.msg || '请求失败');
+        return Promise.reject(new Error(res.msg));
+    }
+    return res.data;
+});</code></pre>
+
+<p>登录页面组件使用Vue组合式API实现，包含表单校验、登录请求和状态管理功能。商家列表页面通过调用merchantApi.list()获取数据并渲染卡片布局。购物车页面实现了数量修改、商品移除和下单结算功能。</p>
+
+<h2 id="sec4-4">4.4 系统功能展示</h2>
+<p>系统实现的主要功能模块包括：用户端（注册登录、商家浏览、菜品点单、购物车、订单管理）、商家端（菜品管理、订单处理）和管理端（用户管理、商家审核）。用户点单的核心业务流程为：用户登录 → 浏览商家列表 → 进入商家查看菜品 → 将菜品加入购物车 → 填写配送地址并下单 → 系统生成订单 → 商家接单并配送 → 用户确认收货 → 用户评价。以下为主要功能界面展示。</p>
+
+<h3>4.4.1 用户登录界面</h3>
+<p>用户访问系统后首先进入登录页面，输入手机号和密码进行身份验证。登录成功后，系统会将JWT Token存储在本地，后续请求自动携带Token进行身份认证。</p>
+<figure id="fig-1">
+    <img src="img_login.png" alt="用户登录界面" style="max-width: 85%; display: block; margin: 0 auto;">
+    <figcaption data-label="图1">用户登录界面</figcaption>
+</figure>
+
+<h3>4.4.2 首页商家列表</h3>
+<p>登录后进入系统首页，展示校园周边推荐商家列表。用户可以查看商家名称、经营品类、地址和评分信息，点击商家卡片可进入商家详情页查看菜品。</p>
+<figure id="fig-2">
+    <img src="img_home.png" alt="首页商家列表" style="max-width: 85%; display: block; margin: 0 auto;">
+    <figcaption data-label="图2">首页商家列表</figcaption>
+</figure>
+
+<h3>4.4.3 商家详情与菜品列表</h3>
+<p>进入商家详情页后，页面顶部显示商家基本信息（名称、品类、地址、电话），下方展示该商家的所有菜品列表。用户可以选择菜品并点击"加入购物车"按钮将菜品添加到购物车中。</p>
+<figure id="fig-3">
+    <img src="img_merchant.png" alt="商家详情与菜品列表" style="max-width: 85%; display: block; margin: 0 auto;">
+    <figcaption data-label="图3">商家详情与菜品列表</figcaption>
+</figure>
+
+<h3>4.4.4 购物车管理</h3>
+<p>购物车页面展示用户已选的所有菜品，支持修改数量、删除商品和清空购物车操作。页面底部显示订单合计金额，点击"去结算"按钮可进入订单确认流程。</p>
+<figure id="fig-4">
+    <img src="img_cart.png" alt="购物车管理界面" style="max-width: 85%; display: block; margin: 0 auto;">
+    <figcaption data-label="图4">购物车管理界面</figcaption>
+</figure>
+
+<h3>4.4.5 订单确认与下单</h3>
+<p>点击"去结算"后弹出订单确认对话框，用户需要填写配送地址（如宿舍楼号房间号）和备注信息。确认无误后点击"确认下单"，系统生成订单并返回订单编号。</p>
+<figure id="fig-5">
+    <img src="img_order_dialog.png" alt="订单确认弹窗" style="max-width: 70%; display: block; margin: 0 auto;">
+    <figcaption data-label="图5">订单确认弹窗</figcaption>
+</figure>
+
+<h3>4.4.6 订单列表</h3>
+<p>订单管理页面展示用户的历史订单列表，每条订单显示订单号、商家名称、配送地址、下单时间、订单状态和订单明细。用户可以查看订单详情和确认收货。</p>
+<figure id="fig-6">
+    <img src="img_order_list.png" alt="订单列表界面" style="max-width: 85%; display: block; margin: 0 auto;">
+    <figcaption data-label="图6">订单列表界面</figcaption>
+</figure>
+
+<h3>4.4.7 个人中心</h3>
+<p>个人中心页面展示当前登录用户的基本信息，包括用户ID、用户名、手机号和角色信息。用户可在此查看账户详情。</p>
+<figure id="fig-7">
+    <img src="img_profile.png" alt="个人中心界面" style="max-width: 60%; display: block; margin: 0 auto;">
+    <figcaption data-label="图7">个人中心界面</figcaption>
+</figure>
+
+<h1 id="sec5">5 总结</h1>
+<p>本项目设计并实现了一套基于SpringBoot+Vue的校园外卖点单平台，采用前后端分离的架构模式，实现了用户注册登录、商家浏览、菜品点单、购物车管理、在线下单、订单管理等核心功能。通过本次课程设计，深入实践了SpringBoot框架的核心特性，包括自动配置、依赖注入、声明式事务管理等；同时掌握了Vue.js组件化开发、Vue Router路由管理、Axios HTTP通信等前端技术。</p>
+<p>在开发环境搭建方面，使用VS Code作为集成开发环境，安装了Extension Pack for Java、Spring Boot Extension Pack、Volar等核心插件，实现了Java后端和Vue前端的一站式开发体验。VS Code轻量高效的特点配合丰富的插件生态，极大地提升了开发效率。</p>
+<p>系统的不足之处和未来改进方向包括：集成WebSocket实现订单状态实时推送；接入微信支付、支付宝等真实支付接口；增加基于用户历史订单的个性化菜品推荐功能；引入Redis缓存热点数据以提升系统性能。通过本次课程设计，巩固了Java Web开发的相关知识，为今后的学习和工作积累了宝贵的实践经验。</p>
+
+<div class="references" id="references">
+    <h1>参考文献</h1>
+    <ol>
+        <li id="ref-1">王松. SpringBoot+Vue全栈开发实战[M]. 北京: 清华大学出版社, 2022.</li>
+        <li id="ref-2">朱建昕, 宋冰. 基于SpringBoot的Web系统设计与实现[J]. 电脑编程技巧与维护, 2021(8): 12-14.</li>
+        <li id="ref-3">阮晔晔. Vue.js前端开发实战[M]. 北京: 人民邮电出版社, 2021.</li>
+        <li id="ref-4">李建华, 张军. 基于前后端分离的Web应用架构研究与实践[J]. 计算机技术与发展, 2020, 30(6): 112-116.</li>
+        <li id="ref-5">Craig Walls. Spring Boot in Action[M]. Manning Publications, 2022.</li>
+    </ol>
+</div>
+
+<div class="footer-note">
+    <p class="no-indent">—— 报告结束 ——</p>
+</div>
+
+</div>
+</body>
+</html>
